@@ -1,0 +1,17 @@
+# DeepSeek Harness compatibility
+
+Verified on 2026-12-20 using Docker Desktop 29.9.3 on macOS ARM64, with a Linux ARM64 runner. The official Python packages are `deepseek-harness-sdk==0.3.0rc2` and `deepseek-harness-runtime-bin==0.3.0rc2`. The native wheel is `manylinux_2_28_aarch64`. The CLI reports `0.3.0-rc.2`. The plugin compiles with `@deepseek-ai/dsh-tools@0.3.0-rc.2`, `@deepseek-ai/cordis@4.2.0`, TypeScript 5.9.3, Node 24.18.0 and pnpm 11.16.0. See the separate Python and pnpm locks.
+
+Matched the [tagged Python SDK guide](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/docs/user/guide/python-sdk.md), [minimal profile patch](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/packages/bundle/sdk-minimal/cordis.patch.yml) and [bundle packaging instructions](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.2/docs/user/develop/basic/publish.md) at `3c8592f5417a5cb74e52832ac656260f3a3b58ee`. The matching provider ID is `deepseek-official`, the adapter is DeepSeek Messages over SSE with `x-api-key`, and a successful SDK receipt uses `completed`. An OpenAI-compatible chat completions endpoint is a different protocol.
+
+In discovery, `pip freeze`, `dsh --version`, `dsh plugin --help` and `dsh --profile sdk-minimal --dump-default-config` ran inside the disposable Linux image. The frozen build packs the plugin (including compiled code and the Cordis patch) and installs the same locked build directory with the CLI. The immutable absolute link survives cloning into fresh homes. The native runtime extracts addons into its private executable tmpfs. The effective production profile disables shell, image/file tools, MCP reads, working-directory prompts, inventory and session-log uploads while keeping the SDK server and inference adapter.
+
+`make dsh-check` uses the real isolated runner with a test-only Messages provider. Four checks passed, including exact tool exposure, dynamic evidence, the tool result in a follow-up model request, registry refusal of the controlled disabled-tool call, and a missing-callback failure. The gateway audit was written by Dat’s real ToolExecutor. Synthetic receipts are in `artifacts/dsh-sdk-check.jsonl` and the frozen build log is in `artifacts/dsh-build.log`.
+
+The production container has `--network=none`, no mounts or published ports, a read-only root, and a non-root user. Two loopback HTTP endpoints forward framed requests over the supervised Docker stdio channel. The host supervisor limits model calls and routes lookup POSTs to the internal listener. The model proxy alone holds the upstream credential and rejects unexpected tool sets. This design keeps the relays available on Docker Desktop with no route from the runner to the host network.
+
+Live provider verification is blocked until an approved Messages endpoint, explicit synthetic opt-in, a budget and local credentials are configured. The simulation receipt cannot set live verification status.
+
+## FPT identity extension
+
+The revised image includes two additional read-only registrations. An FPT session exposes exactly `get_product_record` and `get_identity_candidates`, with neither procurement nor generic tools visible. It uses the same pinned release, Cordis bundle and Dat ToolExecutor. The isolated identity round trip uses a simulated provider to verify both scoped lookups, the returned evidence in successive requests, and the fact that a suggestion does not create a confirmed identity.

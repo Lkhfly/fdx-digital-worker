@@ -1,0 +1,68 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "line_id": {
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$",
+      "title": "Line Id",
+      "type": "string"
+    },
+    "action": {
+      "enum": [
+        "explain_gap",
+        "ask_buyer",
+        "review_history",
+        "abstain"
+      ],
+      "title": "Action",
+      "type": "string"
+    },
+    "reason_codes": {
+      "items": {
+        "enum": [
+          "eligible_ceiling",
+          "history_difference",
+          "missing_warranty",
+          "incompatible_terms",
+          "insufficient_evidence",
+          "approved_warranty"
+        ],
+        "type": "string"
+      },
+      "maxItems": 4,
+      "minItems": 1,
+      "title": "Reason Codes",
+      "type": "array"
+    },
+    "evidence_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "maxItems": 24,
+      "minItems": 1,
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "question_vi": {
+      "anyOf": [
+        {
+          "maxLength": 220,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Question Vi"
+    }
+  },
+  "required": [
+    "line_id",
+    "action",
+    "reason_codes",
+    "evidence_ids",
+    "question_vi"
+  ],
+  "title": "Investigation",
+  "type": "object"
+}

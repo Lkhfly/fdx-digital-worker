@@ -1,0 +1,2 @@
+line_id,sku,name,qty,unit,unit_vnd,tax_basis,tax_pct,warranty_months,model,variant,spec,currency,pack_size,delivery,payment_days,site,buyer_bu,supplier,fee_vnd
+L1,LAP-A,Máy tính xách tay A,50,EA,21600000,net,0,12,LAP-A,STD,RAM16-SSD512,USD,1,standard-HN,30,HN,BU-A,S1,1000

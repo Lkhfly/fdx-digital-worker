@@ -1,0 +1,22 @@
+{
+  "version": "demo-v1",
+  "synthetic": true,
+  "as_of": "2026-12-01",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "history_years": 2,
+  "history_threshold": "5",
+  "history_qty_min_ratio": "0.80",
+  "history_qty_max_ratio": "1.25",
+  "ceiling_feed": "demo-references-v1",
+  "ceiling_feed_complete": true,
+  "currency": "VND",
+  "unit": "EA",
+  "supplier": "S1",
+  "buyer_bu": "BU-A",
+  "site": "HN",
+  "group_min_orders": 3,
+  "group_period": "2026-Q3",
+  "cluster_window_days": 7,
+  "tier_sku": "LAP-A",
+  "tier_minimum": 50
+}

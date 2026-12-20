@@ -1,0 +1,7 @@
+unit,currency,variant,pack_size,delivery,payment_days,site,buyer_bu,supplier,order,region,sku,model,name,spec,qty,net_vnd,state,as_of,warranty_months
+EA,VND,STD,1,normalized-regional-economics,30,HN,BU-A,S1,PEER-0-HN,HN,LAP-A,LAP-A,Máy tính xách tay A,RAM16-SSD512,50,20000000,completed,2026-07-10,36
+EA,VND,STD,1,normalized-regional-economics,30,HN,BU-A,S1,PEER-1-HN,HN,LAP-A,LAP-A,Laptop A,RAM16-SSD512,50,20200000,completed,2026-08-10,36
+EA,VND,STD,1,normalized-regional-economics,30,HN,BU-A,S1,PEER-2-HN,HN,LAP-A,LAP-A,Máy tính xách tay A,RAM16-SSD512,50,20400000,completed,2026-09-10,36
+EA,VND,STD,1,normalized-regional-economics,30,HCM,BU-B,S1,PEER-0-HCM,HCM,LAP-A,LAP-A,Máy tính xách tay A,RAM16-SSD512,50,20800000,completed,2026-07-10,36
+EA,VND,STD,1,normalized-regional-economics,30,HCM,BU-B,S1,PEER-1-HCM,HCM,LAP-A,LAP-A,Laptop A,RAM16-SSD512,50,21000000,completed,2026-08-10,36
+EA,VND,STD,1,normalized-regional-economics,30,HCM,BU-B,S1,PEER-2-HCM,HCM,LAP-A,LAP-A,Máy tính xách tay A,RAM16-SSD512,50,21200000,completed,2026-09-10,36

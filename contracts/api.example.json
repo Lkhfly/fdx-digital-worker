@@ -1,0 +1,9 @@
+{
+  "example": true,
+  "operation": "POST /api/revisions/{revision_id}/audit",
+  "body": {"rerun": false},
+  "status": 202,
+  "response": {"run_id": "<opaque UUID>"},
+  "stream": "/api/runs/{run_id}/events",
+  "reconnect_header": "Last-Event-ID"
+}

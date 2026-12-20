@@ -1,0 +1,130 @@
+{
+  "commit": "f896a493a102bcabae823e4a915c086b86470ac8",
+  "status": "clean",
+  "packages": {
+    "packages/python/dw_fso_dw2_ccdc/pyproject.toml": "0.1.0",
+    "packages/python/dw_platform/pyproject.toml": "0.1.0",
+    "packages/python/dw_agent_runtime/pyproject.toml": "0.1.0",
+    "packages/python/dw_kernel/pyproject.toml": "0.1.0",
+    "packages/python/dw_observability/pyproject.toml": "0.1.0",
+    "packages/python/dw_sales/pyproject.toml": "0.1.0"
+  },
+  "dependencies": {
+    "pydantic": "2.14.4",
+    "SQLAlchemy": "2.0.59",
+    "opentelemetry-api": "1.46.2",
+    "PyYAML": "6.0.5",
+    "openpyxl": "3.1.5"
+  },
+  "symbols": {
+    "dw_fso_dw2_ccdc.domain.bravo": [
+      "PurchaseRecord"
+    ],
+    "dw_fso_dw2_ccdc.domain.rules.price_history": [
+      "window_start",
+      "compare"
+    ],
+    "dw_fso_dw2_ccdc.domain.rules.line_match": [
+      "norm",
+      "code",
+      "match_lines"
+    ],
+    "dw_fso_dw2_ccdc.domain.lines": [
+      "RequestLine"
+    ],
+    "dw_fso_dw2_ccdc.domain.quotes": [
+      "QuoteLine",
+      "Quotation",
+      "current"
+    ],
+    "dw_fso_dw2_ccdc.domain.selection": [
+      "ComparisonTable.to_dict"
+    ],
+    "dw_fso_dw2_ccdc.domain.rules.comparison": [
+      "ComparisonRules",
+      "build_table"
+    ],
+    "dw_platform.domain.notation": [
+      "read_number",
+      "is_ambiguous_number",
+      "notation_of"
+    ],
+    "dw_agent_runtime.contracts": [
+      "RunContext",
+      "ToolDefinition"
+    ],
+    "dw_agent_runtime.autonomy": [
+      "AutonomyApprovalPolicy"
+    ],
+    "dw_agent_runtime.tools": [
+      "RegisteredTool",
+      "ToolRegistry"
+    ],
+    "dw_agent_runtime.executor": [
+      "ToolExecutor",
+      "ExecutionStorePort"
+    ],
+    "dw_agent_runtime.context": [
+      "access_context_from_run"
+    ]
+  },
+  "tests": [
+    "make probe-dat",
+    "make test"
+  ],
+  "deviations": "See docs/reuse.md for term eligibility, exact price threshold and intake.",
+  "files": {
+    "LICENSE": "ba67bb3d58b5a3a2c98ed47c7c891b6e10e7abcc42c12c3676827705c98db9cd",
+    "packages/python/dw_agent_runtime/pyproject.toml": "886dad7a2ca4d63598da53ee50db431519b3f424a69b1912a5e25686c1122b69",
+    "packages/python/dw_agent_runtime/src/dw_agent_runtime/__init__.py": "b7febc348b03fb60b64a88eaf3ccabe5275c2f76f031dc6b5f0f8dcea28e84af",
+    "packages/python/dw_agent_runtime/src/dw_agent_runtime/autonomy.py": "c1024b7c6d551fd10358ec5250d7fb8a9bca6ea0aba37a87e73af693ab7ff3f5",
+    "packages/python/dw_agent_runtime/src/dw_agent_runtime/context.py": "d5e7368b7d53df5fed4899d1dc048b893e80d670e9fab9d4e91bda1585141b1e",
+    "packages/python/dw_agent_runtime/src/dw_agent_runtime/contracts.py": "510880f1c6e60ef96c60b81e7114c7a51eaff849b0a6dd2165aa692263e6051f",
+    "packages/python/dw_agent_runtime/src/dw_agent_runtime/executor.py": "73da1b45f9a0622122a2b65d658cc0bef82ac8d70d31125861d87f060c904624",
+    "packages/python/dw_agent_runtime/src/dw_agent_runtime/registry.py": "82e8c1e67f2cc5868e2a7ffa5018d42b85137dbddd2128323ca4102878839f76",
+    "packages/python/dw_agent_runtime/src/dw_agent_runtime/tools.py": "69237dfdd0b32c6e723a60bcdfd47fe2317e0e3c1e7d4fdf0fdc69babf57a752",
+    "packages/python/dw_fso_dw2_ccdc/pyproject.toml": "303f205ba46a4f6e72ac82381e57ec2564462bfe7f0d468f43d860029e5a3759",
+    "packages/python/dw_fso_dw2_ccdc/src/dw_fso_dw2_ccdc/__init__.py": "188b958a6d9fb69a2fb3220e14f61c9502e53aa151274028ebe70769c05bbcd9",
+    "packages/python/dw_fso_dw2_ccdc/src/dw_fso_dw2_ccdc/domain/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "packages/python/dw_fso_dw2_ccdc/src/dw_fso_dw2_ccdc/domain/bravo.py": "f0a809c7751049cfd6cb168de39553a16b500d93f8057820db0362e6e90f8503",
+    "packages/python/dw_fso_dw2_ccdc/src/dw_fso_dw2_ccdc/domain/errors.py": "f87a59485c712ea6df5074c4733c2954d4f095f8722af66bf59db11e5d45f9d2",
+    "packages/python/dw_fso_dw2_ccdc/src/dw_fso_dw2_ccdc/domain/lines.py": "b84a278ebedd4a8fa143d0c353f7e8f62206b44fc1f0b690f758050be770eac1",
+    "packages/python/dw_fso_dw2_ccdc/src/dw_fso_dw2_ccdc/domain/quotes.py": "c69ae17bab88a4f734aca4382ade62227796209e6bd97a5696ee5d79ee211ee4",
+    "packages/python/dw_fso_dw2_ccdc/src/dw_fso_dw2_ccdc/domain/rules/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "packages/python/dw_fso_dw2_ccdc/src/dw_fso_dw2_ccdc/domain/rules/comparison.py": "d33930d69bc71a65a5be685a9ca216991165d4758abef0e866ebd04ebc9728d8",
+    "packages/python/dw_fso_dw2_ccdc/src/dw_fso_dw2_ccdc/domain/rules/line_match.py": "fdf6dd2ec455dc84e5dedea7dde66dac93786960ce5ec0650f098c36c7ad6b74",
+    "packages/python/dw_fso_dw2_ccdc/src/dw_fso_dw2_ccdc/domain/rules/price_history.py": "5e4a66d26f6132e6797162af70bed5a857fdc482319fdd8537f85d3475e53e7e",
+    "packages/python/dw_fso_dw2_ccdc/src/dw_fso_dw2_ccdc/domain/selection.py": "85dbafa17078a84d73144f4e0a3d2d797abe0860508a624936f51e6e23384103",
+    "packages/python/dw_kernel/pyproject.toml": "4bdfd6a468170c2a06ddcce2a3c0695c97bfd8353c2788151de78fc79a83dfe0",
+    "packages/python/dw_kernel/src/dw_kernel/__init__.py": "989e89de135807ca6f5c1a26040d90f0ebfe83c1afc0f24a3da1fdf733f652e0",
+    "packages/python/dw_kernel/src/dw_kernel/autonomy.py": "aca4af88a0873531a262a33100da1949dbadada4ff70624a28b03cc9030a7c52",
+    "packages/python/dw_kernel/src/dw_kernel/errors.py": "40f5264457f0c212f0f248e233dde1319d8fb8d27b41716626020d390e4186f2",
+    "packages/python/dw_kernel/src/dw_kernel/ids.py": "70fb01e6ef29e391fd585832a744dc15a2c5b70b476c0cb75d2f1d266b514927",
+    "packages/python/dw_kernel/src/dw_kernel/pagination.py": "a471bfbf5508c7451c3e4476074868ff7e9ff0d81aba35201d48b5e42db807f2",
+    "packages/python/dw_kernel/src/dw_kernel/ports.py": "fe75b0d4bba0bc48553bcc40dc5c4562edb9eba673578a60098149e844457159",
+    "packages/python/dw_observability/pyproject.toml": "6e26ef0ec6d648e104bcc8ce768b20f15c310fc33d1b9f5f3be13f871ff5bcfc",
+    "packages/python/dw_observability/src/dw_observability/__init__.py": "4838d90bc1cb9242af129d8515c968f91c10a548562873635b23d37dbc33218b",
+    "packages/python/dw_observability/src/dw_observability/redaction.py": "47a8d3b877d3ceaa44dc8682ef0cd83ec88c9025377564c421be26dc53a0c5a3",
+    "packages/python/dw_observability/src/dw_observability/telemetry.py": "be2f29d4e7dcd827af815501ce14def974c471a364ffc14ed45221a662372899",
+    "packages/python/dw_platform/pyproject.toml": "a75c5897a01ee91d444b82c128fce6826d38c206b4142fa70f1bdb39ac400d16",
+    "packages/python/dw_platform/src/dw_platform/__init__.py": "9db6b8d33b87e7696ac0f9be3b6ff67fa08d79d58b5caa3f132298eb62efb210",
+    "packages/python/dw_platform/src/dw_platform/application/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "packages/python/dw_platform/src/dw_platform/application/access_context.py": "c6ba766985dc57a20b8202fba6488617b0c784dcaa957bdd80cdd25b5e8ca588",
+    "packages/python/dw_platform/src/dw_platform/application/ports.py": "59e14f55f333bf8e49b53aeffb9dae6051fcc46af5152106888a40b42f2199e0",
+    "packages/python/dw_platform/src/dw_platform/domain/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "packages/python/dw_platform/src/dw_platform/domain/audit.py": "e1f14e16af7ca7ec0c803ccf554d122e496013bd63f2954d04fe3dc81a2263be",
+    "packages/python/dw_platform/src/dw_platform/domain/notation.py": "abfc27d5d4d4a9abb5301a04e087da7a85a161bcd6ea7856c178e03378872611"
+  },
+  "reviewed_references": {
+    "CONTEXT-MAP.md": "42d99bc96221b0d6635a1feedfcd6c058a7f1b0758b502dfa84766de5cc16dd1",
+    "apps/api/src/dw_api/bootstrap/container.py": "460c9ba5bd294e4f0645cdc3bb5684c95d9f67f528a86c234283fbc4b5e3ca03",
+    "apps/api/src/dw_api/bootstrap/wiring.py": "879290fc0d4782ab30f17fb3fdaa0066131195d6fd43146c3da8ca1a74751feb",
+    "apps/worker/src/dw_worker/main.py": "66974e22e297765ccf4613378b763c944989a498b3a4e277805d27a2e49a6935",
+    "packages/python/dw_fso_dw2_ccdc/src/dw_fso_dw2_ccdc/domain/readings.py": "75a90722f010f6a0166db087cf1ef92276ead154cb1f8d3b0e0bc236b1dc38bc",
+    "packages/python/dw_sales/pyproject.toml": "1fcaf6c7fb0d3d8bff199076c1a6b2727a265894ecadfc7415f8041b5da1edaa",
+    "packages/python/dw_sales/src/dw_sales/adapters/readers/excel.py": "cc03505dcba3a685bedc11a257ef4a36557d15bfc8b0aa0698137d34579f4aef",
+    "packages/python/dw_sales/src/dw_sales/adapters/rfq_excel.py": "31c2a63927c3f96d9129d47e3d9117bbffde8cab2ec722d9867b7f3f1dcc03db",
+    "packages/python/dw_sales/src/dw_sales/application/salesorder_skill_drafts.py": "d2e9233e35a787c353c35ef87c64412523c528d6c23a027c827ce77591f2ba5d",
+    "packages/python/dw_sales/src/dw_sales/application/skill_replay.py": "530489a1c04e0f285451234dbc544c998a724c6f7dc4764e30650619456a0161"
+  }
+}

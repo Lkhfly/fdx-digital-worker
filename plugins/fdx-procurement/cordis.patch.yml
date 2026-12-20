@@ -1,0 +1,3 @@
+- insert:
+    - id: fdx-procurement-tools
+      name: '@fdx/procurement-tools'

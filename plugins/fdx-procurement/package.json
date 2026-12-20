@@ -1,0 +1,26 @@
+{
+  "name": "@fdx/procurement-tools",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {"types": "./dist/index.d.ts", "default": "./dist/index.js"},
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "cordis.patch.yml"],
+  "dsh": {"bundle": {"patch": "./cordis.patch.yml"}},
+  "engines": {"dsh": "0.3.0-rc.2", "node": "24.18.0"},
+  "packageManager": "pnpm@11.16.0",
+  "scripts": {"build": "tsc"},
+  "dependencies": {
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.2"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.2.0",
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3"
+  }
+}

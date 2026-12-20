@@ -1,0 +1,5 @@
+line_id,sku,name,qty,unit,unit_vnd,tax_basis,tax_pct,warranty_months,model,variant,spec,currency,pack_size,delivery,payment_days,site,buyer_bu,supplier,fee_vnd
+L1,LAP-A,Máy tính xách tay A,50,EA,21600000,net,0,36,LAP-A,STD,RAM16-SSD512,VND,1,standard-HN,30,HN,BU-A,S1,0
+L2,MON-B,Màn hình B,100,EA,3300000,gross,10,24,MON-B,STD,24IN-IPS,VND,1,standard-HN,30,HN,BU-A,S1,0
+L3,CHA-C,Ghế C,80,EA,2500000,net,0,12,CHA-C,STD,ERGO-BASIC,VND,1,standard-HN,30,HN,BU-A,S1,0
+L4,SWI-D,Switch D,10,EA,15000000,net,0,,SWI-D,STD,24PORT-GE,VND,1,standard-HN,30,HN,BU-A,S1,0

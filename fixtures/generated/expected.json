@@ -1,0 +1,26 @@
+{
+  "L1": {
+    "status": "above_ceiling",
+    "ref": "C1",
+    "gap_vnd": "80000000",
+    "variance_pct": "8.00",
+    "dat_history_pct": "0.5"
+  },
+  "L2": {
+    "status": "within_reference",
+    "ref": "P2",
+    "net_vnd": "3000000",
+    "gap_vnd": "0"
+  },
+  "L3": {
+    "status": "history_alert",
+    "ref": "P3",
+    "gap_vnd": "16000000",
+    "variance_pct": "8.70"
+  },
+  "L4": {
+    "status": "needs_review",
+    "ref": null,
+    "gap_vnd": null
+  }
+}

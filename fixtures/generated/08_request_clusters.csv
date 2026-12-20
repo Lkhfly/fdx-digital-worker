@@ -1,0 +1,3 @@
+unit,currency,variant,pack_size,delivery,payment_days,site,buyer_bu,supplier,line_id,sku,model,name,spec,qty,unit_vnd,tax_basis,tax_pct,warranty_months,fee_vnd,request_id,buyer,as_of,state,source,revision_of,source_copy
+EA,VND,STD,1,standard-HN,30,HN,BU-A,S1,L1,LAP-A,LAP-A,Máy tính xách tay A,RAM16-SSD512,30,21600000,net,0,36,0,RQ-01,BUYER-DEMO,2026-11-26,open,Đề nghị tổng hợp · RQ-01,,RQ-01
+EA,VND,STD,1,standard-HN,30,HN,BU-A,S1,L1,LAP-A,LAP-A,Máy tính xách tay A,RAM16-SSD512,20,21600000,net,0,36,0,RQ-02,BUYER-DEMO,2026-12-01,open,Đề nghị tổng hợp · RQ-02,,RQ-02

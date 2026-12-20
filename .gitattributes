@@ -1,0 +1,2 @@
+# The reviewed source manifest hashes the exact upstream bytes.
+vendor/proterial/** -text

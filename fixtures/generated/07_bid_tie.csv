@@ -1,0 +1,2 @@
+bid_key,bid_parent,as_of,valid_to,line_id,sku,name,qty,unit,unit_vnd,tax_basis,tax_pct,warranty_months,model,variant,spec,currency,pack_size,delivery,payment_days,site,buyer_bu,supplier,fee_vnd
+B-2,B-1,2026-12-01,2026-12-31,L1,LAP-A,Máy tính xách tay A,50,EA,21600000,net,0,36,LAP-A,STD,RAM16-SSD512,VND,1,standard-HN,30,HN,BU-A,B,0

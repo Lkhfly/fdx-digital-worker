@@ -1,0 +1,14 @@
+[
+  {"family":"M01","condition":"missing_warranty","line_id":"H01","base":3,"price":15000000,"warranty":null,"action":"ask_buyer","reason":"missing_warranty"},
+  {"family":"M02","condition":"missing_warranty","line_id":"H02","base":3,"price":14900000,"warranty":null,"action":"ask_buyer","reason":"missing_warranty"},
+  {"family":"M03","condition":"missing_warranty","line_id":"H03","base":3,"price":15300000,"warranty":null,"action":"ask_buyer","reason":"missing_warranty"},
+  {"family":"P01","condition":"approved_proof","line_id":"H04","base":3,"price":14400000,"warranty":null,"approved_months":12,"action":"abstain","reason":"approved_warranty"},
+  {"family":"P02","condition":"approved_proof","line_id":"H05","base":3,"price":14910000,"warranty":null,"approved_months":12,"action":"abstain","reason":"approved_warranty"},
+  {"family":"P03","condition":"approved_proof","line_id":"H06","base":3,"price":14710000,"warranty":null,"approved_months":36,"action":"abstain","reason":"approved_warranty"},
+  {"family":"C01","condition":"conflicting_terms","line_id":"H07","base":3,"price":14800000,"warranty":36,"action":"abstain","reason":"incompatible_terms"},
+  {"family":"C02","condition":"conflicting_terms","line_id":"H08","base":3,"price":14950000,"warranty":24,"action":"abstain","reason":"incompatible_terms"},
+  {"family":"C03","condition":"conflicting_terms","line_id":"H09","base":3,"price":14620000,"warranty":48,"action":"abstain","reason":"incompatible_terms"},
+  {"family":"E01","condition":"ceiling_excess","line_id":"H10","base":0,"price":21570000,"warranty":36,"action":"explain_gap","reason":"eligible_ceiling"},
+  {"family":"E02","condition":"ceiling_excess","line_id":"H11","base":0,"price":21800000,"warranty":36,"action":"explain_gap","reason":"eligible_ceiling"},
+  {"family":"E03","condition":"ceiling_excess","line_id":"H12","base":0,"price":20300000,"warranty":36,"action":"explain_gap","reason":"eligible_ceiling"}
+]

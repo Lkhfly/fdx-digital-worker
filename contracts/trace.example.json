@@ -1,0 +1,9 @@
+{
+  "example": true,
+  "mode": "dsh",
+  "sequence": [
+    {"kind": "started", "attempt": 1},
+    {"kind": "tool", "tool": "get_line", "duration_ms": 31, "code": "ok", "evidence_ids": ["<opaque UUID>"]},
+    {"kind": "completed", "validation": "passed", "evidence_ids": ["<opaque UUID>"]}
+  ]
+}

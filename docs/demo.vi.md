@@ -1,0 +1,13 @@
+# Trình diễn FPT Corporation trong 8 phút
+
+Mở FDX bằng phiên **Quang Minh · Chuyên viên phân tích**. Tìm nút **Trợ giúp** ở góc trên để xem hướng dẫn từng tính năng. Bộ mẫu có 116 dòng đơn mua mô phỏng và ba mức giá chuột M185 ghi nhận từ các trang công khai có đường dẫn nguồn. [Mở FDX Digital Worker](http://127.0.0.1:3210), [Hướng dẫn trong ứng dụng](http://127.0.0.1:3210/help)
+
+| Thời gian | Thao tác | Điều cần trình bày |
+| --- | --- | --- |
+| 0:00–1:45 | Vào **Định danh sản phẩm**. Tìm “M185” và mở quan sát **I-ALIAS**. Xem nguồn gốc và các ứng viên xám, xanh, đỏ. Mở **I-CONFLICT** để xem mã xám đi cùng mô tả màu đỏ. | Một tên gần giống có thể chỉ nhiều biến thể. Mã hãng **910-002255**, cấu hình và quy cách giúp xác nhận mẫu xám. Quan sát mâu thuẫn chờ rà soát. Chọn **Đề xuất bằng AI** khi DSH có cấu hình được phê duyệt. |
+| 1:45–3:00 | Vào **Giá mua nội bộ**. Chọn Logitech M185 xám và đổi Quý III sang Quý IV/2026. Mở chứng từ của Hà Nội và TP. Hồ Chí Minh. | Trước khi xác nhận thêm quan sát, trung vị mô phỏng toàn nhóm là 278.000 đồng ở Quý III và 290.000 đồng ở Quý IV. Quý IV chênh 41.000 đồng mỗi chiếc giữa hai nhóm cao nhất và thấp nhất. |
+| 3:00–4:15 | Mở **Giá thị trường**, xem **Nguồn được dùng để tham khảo** và mở trang BCA. Mở các nguồn loại trừ. | Mức công khai tham khảo 255.000 đồng gồm VAT. Mức nội bộ mô phỏng 290.000 đồng tạo chênh lệch 35.000 đồng, khoảng 13,73%. Giá khuyến mại và nguồn có nhiều mã biến thể cần xác minh trước khi đưa vào khoảng tham khảo. [BCA Việt Nam](https://bcavn.com/logitech/chuot-ban-phim/chuot-khong-day-logitech-m185-xam-910-002255-13068.html) |
+| 4:15–6:30 | Chọn **Giá mua nội bộ → K120 → Quý IV/2026**. Đổi giữa **2–24** và **25–99 chiếc/đơn**. Mở **Đơn 2** của Hà Nội ở nhóm 25–99. Chọn màn hình Dell và nhóm **100+**. | Trung vị K120 là 233.000 đồng và 198.000 đồng mỗi chiếc theo hai dải. Đơn 56 chiếc × 188.000 đồng có giá trị hàng 10.528.000 đồng. Nhóm màn hình có 9 đơn với 1.647 chiếc. |
+| 6:30–8:00 | Thử M185 xám trong **Giá thị trường** ở dải **25–99** rồi quay lại **1 chiếc/đơn**. Đọc cơ hội thương lượng. Minh họa xác nhận I-ALIAS sau khi xem tem mô phỏng. | Nguồn bán lẻ một chiếc bị loại khi chọn dải số lượng khác. Xác minh giá, giao nhận, thanh toán và bảo hành trước khi hỏi báo giá. Sau khi xác nhận I-ALIAS, trung vị mua lẻ Quý IV là 287.000 đồng. |
+
+Các bảng giá dùng cùng cơ sở VND/chiếc đã gồm VAT cho báo cáo mô phỏng. Mức công khai cần kiểm tra lại khi mua, đặc biệt về vận chuyển và phụ phí. Phần nhận diện theo quy tắc và các bảng giá dùng dữ liệu cục bộ. Để chia sẻ đường dẫn HTTPS hoặc chạy suy luận DeepSeek trực tiếp, xem tài liệu triển khai. [Chia sẻ và cấu hình DeepSeek](hosting.md)

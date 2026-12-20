@@ -1,0 +1,15 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "line_id": {
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$",
+      "title": "Line Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "line_id"
+  ],
+  "title": "ToolInput",
+  "type": "object"
+}

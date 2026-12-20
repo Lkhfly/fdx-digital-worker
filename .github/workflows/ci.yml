@@ -1,0 +1,28 @@
+name: FDX build
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  public-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.16.0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.18.0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: 3.12.15
+      - run: python -m pip install --require-hashes -r requirements.lock
+      - run: ruff check apps/api scripts fixtures tests migrations runtime/dsh
+      - run: pnpm --dir apps/web install --frozen-lockfile
+      - run: pnpm --dir apps/web lint
+      - run: pnpm --dir apps/web typecheck
+      - run: pnpm --dir apps/web build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"

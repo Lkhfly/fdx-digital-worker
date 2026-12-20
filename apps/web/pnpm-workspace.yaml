@@ -1,0 +1,5 @@
+minimumReleaseAge: 0
+storeDir: ../../.cache/pnpm
+allowBuilds:
+  sharp: false
+  unrs-resolver: false

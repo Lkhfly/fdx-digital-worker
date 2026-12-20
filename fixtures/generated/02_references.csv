@@ -1,0 +1,6 @@
+unit,currency,variant,pack_size,delivery,payment_days,site,buyer_bu,supplier,ref,kind,sku,model,spec,net_vnd,warranty_months,qty,as_of,valid_to,state,eligible_suppliers
+EA,VND,STD,1,standard-HN,30,HN,BU-A,S1,C1,ceiling,LAP-A,LAP-A,RAM16-SSD512,20000000,36,50,2026-01-01,2026-12-31,active,S1|A|B|C
+EA,VND,STD,1,standard-HN,30,HN,BU-A,S1,P1,history,LAP-A,LAP-A,RAM16-SSD512,21500000,36,50,2026-11-08,,completed,S1
+EA,VND,STD,1,standard-HN,30,HN,BU-A,S1,P2,history,MON-B,MON-B,24IN-IPS,3000000,24,100,2026-10-02,,completed,S1
+EA,VND,STD,1,standard-HN,30,HN,BU-A,S1,P3,history,CHA-C,CHA-C,ERGO-BASIC,2300000,12,80,2026-11-15,,completed,S1
+EA,VND,STD,1,standard-HN,30,HN,BU-A,S1,P4,history,SWI-D,SWI-D,24PORT-GE,12000000,12,10,2026-11-17,,completed,S1

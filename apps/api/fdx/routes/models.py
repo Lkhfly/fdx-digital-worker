@@ -3,6 +3,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from fdx.ports.tools import LINE_PATTERN
+from fdx.settings import IdentityProvider
 
 
 class Input(BaseModel):
@@ -186,6 +187,14 @@ class RunView(BaseModel):
     result: dict[str, Any] | None
     finding_id: str | None
     events: list[RunEvent] = []
+    provider: IdentityProvider | None = None
+
+
+class ModelOption(BaseModel):
+    id: IdentityProvider
+    label: str
+    model: str | None
+    available: bool
 
 
 class Capabilities(BaseModel):
@@ -199,3 +208,4 @@ class Capabilities(BaseModel):
     last_verified_at: str | None
     blockers: list[str]
     build_verification: dict[str, str]
+    identity_providers: list[ModelOption]

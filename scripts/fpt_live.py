@@ -1,4 +1,5 @@
 """Opt-in FPT identity acceptance against the real Messages endpoint."""
+import argparse
 import asyncio
 from dataclasses import replace
 import json
@@ -19,11 +20,11 @@ from fdx.application.seed import seed
 from fdx.bootstrap import compose
 from fdx.ports.harness import HarnessFailure, HarnessUnavailable
 from fdx.routes.internal import internal_app
-from fdx.settings import ROOT, Settings
+from fdx.settings import IDENTITY_PROVIDER_LABELS, ROOT, Settings
 from scripts.dsh_live import bind_private
 
 
-async def campaign(settings, directory):
+async def campaign(settings, directory, provider):
     with bind_private() as sock:
         settings = replace(settings, data=directory, internal_port=sock.getsockname()[1])
         services = compose(settings)
@@ -47,7 +48,7 @@ async def campaign(settings, directory):
                 with services.store.read() as cx:
                     observed = row(cx, s.fpt_observations, record_key=key)
                     source_id = observed["source_id"]
-                run_id = queue_identity(services.store, analyst, settings, services.rules, observed["id"])
+                run_id = queue_identity(services.store, analyst, settings, services.rules, observed["id"], provider=provider)
                 await worker.step()
                 with services.store.read() as cx:
                     outcome = row(cx, s.runs, id=run_id)
@@ -69,23 +70,28 @@ async def campaign(settings, directory):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--provider", choices=IDENTITY_PROVIDER_LABELS, default="deepseek")
+    provider = parser.parse_args().provider
     settings = Settings()
-    if blockers := settings.live_blockers():
+    selected = settings.for_identity(provider)
+    if blockers := selected.live_blockers():
         raise SystemExit("BLOCKED FPT live DSH. Configure: " + ", ".join(blockers))
     if subprocess.run(["docker", "image", "inspect", IMAGE], stdout=subprocess.DEVNULL,
                       stderr=subprocess.DEVNULL, timeout=8).returncode:
         raise SystemExit("BLOCKED FPT live DSH. Run make dsh-build.")
-    print(f"Running two synthetic identity sessions, with a combined ceiling of USD {settings.spend_limit * 2}.", flush=True)
+    print(f"Running two {IDENTITY_PROVIDER_LABELS[provider]} identity sessions on synthetic data, "
+          f"with a combined ceiling of USD {selected.spend_limit * 2}.", flush=True)
     artifacts = ROOT / "artifacts" / "live"
     artifacts.mkdir(mode=0o700, parents=True, exist_ok=True)
     database = ROOT / ".fdx"
     database.mkdir(mode=0o700, parents=True, exist_ok=True)
-    report = artifacts / "fpt-acceptance.json"
-    status = {"status": "RUNNING", "at": now(), "model": settings.model}
+    report = artifacts / ("fpt-acceptance.json" if provider == "deepseek" else "fpt-qwen-acceptance.json")
+    status = {"status": "RUNNING", "at": now(), "model": selected.model, "provider": provider}
     report.write_text(json.dumps(status) + "\n", encoding="utf-8")
     try:
         with TemporaryDirectory(dir=database, prefix="fpt-live-") as directory:
-            asyncio.run(campaign(settings, Path(directory)))
+            asyncio.run(campaign(settings, Path(directory), provider))
     except (HarnessFailure, HarnessUnavailable, AssertionError, ValueError, TimeoutError) as exc:
         code = type(exc).__name__
         # Harness errors use internal reason codes. Provider bodies, prompts and keys stay out of this report.

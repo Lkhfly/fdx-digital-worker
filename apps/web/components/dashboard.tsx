@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   Activity as ActivityIcon, ArrowRight, ChartNoAxesCombined, ChevronDown, CircleHelp, ClipboardList,
-  FileCheck2, GitCompareArrows, LayoutGrid, Menu, ShieldCheck, Sparkles, Workflow,
+  FileCheck2, GitCompareArrows, LayoutGrid, Menu, ShieldCheck, Sparkles,
 } from 'lucide-react'
 import Link from 'next/link'
 import type { Capabilities, Case, Comparison, Difference, Evidence, Finding, Findings, Identity, Preview, Run, RunEvent, Session, Simulation } from '../lib/api'
@@ -13,15 +13,17 @@ import { Detail } from './detail'
 import { Differences, Insights, Suppliers, SystemStatus } from './review'
 import { Results } from './results'
 import { Activity, Notice, Pill, Sheet, SourceCard } from './shared'
-import { SAMPLE, Work } from './work'
-import { Skills } from './skills'
+import { EVIDENCE_SAMPLE, SAMPLE, Work } from './work'
+import { WorkspaceNav } from './workspace-nav'
+import { Improvement } from './improvement'
+import { ProductBrand } from './product-brand'
 
 const nav = [
   { key: 'work', label: 'Công việc', icon: LayoutGrid },
   { key: 'results', label: 'Kết quả kiểm tra', icon: FileCheck2 },
   { key: 'suppliers', label: 'So sánh nhà cung cấp', icon: GitCompareArrows },
   { key: 'insights', label: 'Phân tích tập đoàn', icon: ChartNoAxesCombined },
-  { key: 'skills', label: 'Cải tiến', icon: Sparkles },
+  { key: 'improvement', label: 'Cải tiến', icon: Sparkles },
   { key: 'system', label: 'Trạng thái hệ thống', icon: ActivityIcon },
 ] as const
 type Page = (typeof nav)[number]['key']
@@ -40,6 +42,7 @@ export function Dashboard() {
   const [diff, setDiff] = useState<Difference | null>(null)
   const [comparison, setComparison] = useState<Comparison | null>(null)
   const [lineId, setLineId] = useState<string | null>(null)
+  const [reviewFinding, setReviewFinding] = useState<string | null>(null)
   const [source, setSource] = useState<Evidence | null>(null)
   const [openRun, setOpenRun] = useState<Run | null>(null)
   const [runId, setRunId] = useState<string | null>(null)
@@ -61,6 +64,7 @@ export function Dashboard() {
     setCases(list); setRuns(recent); setCap(capabilities)
   }, [])
   const start = useCallback(async () => {
+    if (window.location.hash === '#cai-tien') setPage('improvement')
     try {
       let value: Session
       try { value = await api.get<Session>('/session') }
@@ -147,14 +151,14 @@ export function Dashboard() {
     setLineId(null); setComparison(null)
     return readRevision(revision || item.head)
   }
-  async function changeIdentity(handle: Identity) {
+  async function changeIdentity(handle: Identity, destination?: Page) {
     await perform(async () => {
       const next = await api.post<Session>('/session', { identity: handle }, session?.csrf_token)
-      setSession(next); setRunId(null); setRun(null); setOpenRun(null); setSource(null); setLineId(null)
+      setSession(next); setRunId(null); setRun(null); setOpenRun(null); setSource(null); setLineId(null); setReviewFinding(null)
       setPreview(null); setFindings(null); setDiff(null); setSelectedCase(null); setComparison(null)
       setCases([]); setRuns([])
       await refresh()
-      setPage(handle === 'analyst' ? 'insights' : 'work')
+      setPage(current => current === page ? destination ?? (handle === 'analyst' ? 'insights' : 'work') : current)
     })
   }
   async function upload(file: File) {
@@ -202,9 +206,7 @@ export function Dashboard() {
   return <div className="app-shell">
     <a className="skip-link" href="#work-content">Đến nội dung</a>
     <aside className={'sidebar' + (menuOpen ? ' sidebar-open' : '')}>
-      <button type="button" className="brand" onClick={() => navigate('work')}>
-        <span className="brand-mark"><Workflow size={23} strokeWidth={2} /></span><span><strong>FDX</strong><small>Digital Worker</small></span>
-      </button>
+      <ProductBrand onHome={() => navigate('work')} />
       <p className="nav-caption">KHÔNG GIAN LÀM VIỆC</p>
       <nav aria-label="Điều hướng chính">{nav.slice(0, 5).map(({key, label, icon: Icon}) =>
         <button key={key} className={page === key ? 'active' : ''} aria-current={page === key ? 'page' : undefined} onClick={() => navigate(key)}>
@@ -222,19 +224,28 @@ export function Dashboard() {
           <Link className="button secondary help-link" href="/help#ho-so-mua-sam" aria-label="Trợ giúp"><CircleHelp size={17} /><span>Trợ giúp</span></Link>
           {session && <label className="persona"><span className="avatar">{session.name.split(' ').map(s => s[0]).join('')}</span><span className="persona-name">
             <strong>{session.name}</strong><small>{roleLabels[session.role]}</small></span>
-            <ChevronDown size={15} /><select aria-label="Chuyển vai trò mô phỏng" value={session.handle} onChange={e => changeIdentity(e.target.value as Identity)}>
+            <ChevronDown size={15} /><select aria-label="Chuyển vai trò mô phỏng" value={session.handle} onChange={e => {
+              const handle = e.target.value as Identity
+              void changeIdentity(handle, page === 'improvement' ? 'improvement' : undefined)
+            }}>
               <option value="buyer">Người mua · Minh Anh</option><option value="reviewer">Người duyệt · Lan Phương</option>
               <option value="analyst">Chuyên viên phân tích · Quang Minh</option>
             </select></label>}
         </div>
       </header>
+      <WorkspaceNav active="procurement" />
       <main id="work-content" className="content">
         {!hasDialog && notices}
         {!session ? <Notice title={error ? 'Chưa kết nối được phiên làm việc' : 'Đang mở phiên mô phỏng'}>
           {error ? <button className="button primary" onClick={start}>Thử lại<ArrowRight size={16} /></button> : 'Đang kiểm tra dịch vụ FDX.'}
         </Notice> : <>
+          {page === 'work' && !buyer && <div className="info-bar workspace-role">
+            <span>Dùng vai trò người mua để tải báo giá hoặc chạy đối chiếu.</span>
+            <button className="button secondary" disabled={busy} onClick={() => changeIdentity('buyer')}>Chuyển sang Minh Anh</button>
+          </div>}
           {page === 'work' && <Work cases={cases} runs={runs} current={preview} cap={cap} busy={busy || !buyer}
             upload={file => perform(() => upload(file))} useSample={() => perform(async () => upload(await sampleFile(SAMPLE)))}
+            useEvidenceSample={() => perform(async () => upload(await sampleFile(EVIDENCE_SAMPLE)))}
             audit={rerun => preview && perform(() => startAudit(preview, rerun))} showResults={() => navigate('results')}
             openCase={id => perform(async () => setPage((await loadCase(id)).run_id ? 'results' : 'work'))}
             onRun={record => perform(async () => setOpenRun(await api.get<Run>('/runs/' + record.id)))} />}
@@ -246,7 +257,13 @@ export function Dashboard() {
             onFile={file => perform(() => addBids(file), 'Đã cập nhật báo giá nhà cung cấp.')}
             onSample={file => perform(async () => addBids(await sampleFile(file)), 'Đã cập nhật báo giá nhà cung cấp.')} onSource={sourceLink} />}
           {page === 'insights' && <Insights key={session.handle} analyst={session.role === 'analyst'} />}
-          {page === 'skills' && <Skills key={session.handle} session={session} cap={cap} track={setRunId} />}
+          {page === 'improvement' && <Improvement key={session.handle} session={session} finding={reviewFinding}
+            onWork={() => navigate('work')} onAnalyst={() => changeIdentity('analyst', 'improvement')}
+            onQuote={link => perform(async () => {
+              const result = await loadCase(link.case_id, link.revision_id)
+              setPage('results')
+              setLineId(result.items.find(item => item.line_id === link.line)?.id || null)
+            })} />}
           {page === 'system' && <SystemStatus cap={cap} />}
         </>}
       </main>
@@ -254,6 +271,7 @@ export function Dashboard() {
         activeLine && preview && selectedCase ? <Sheet title={activeLine.line_id + ' · ' + activeLine.name} onClose={() => { setLineId(null); setError('') }}>
           {notices}<Detail key={activeLine.id} line={activeLine} preview={preview} currentCase={selectedCase} change={diff} cap={cap}
             run={run} buyer={buyer} busy={busy} onSource={sourceLink}
+            onFeedback={() => { setReviewFinding(activeLine.id || null); setLineId(null); void navigate('improvement') }}
             onSimulate={quantity => perform(() => api.post<Simulation>('/revisions/' + preview.revision_id + '/simulate', { line_id: activeLine.line_id, quantity }, session?.csrf_token))}
             onInvestigate={investigate} onDecision={value => perform(async () => {
               await api.post('/findings/' + activeLine.id + '/decision', value, session?.csrf_token)

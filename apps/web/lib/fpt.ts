@@ -4,7 +4,8 @@ export type Candidate = {
 }
 export type Product = {
   id: string; name: string; model: string; mpn: string; color: string; evidence_id: string; aliases: string[]
-  default_quantity_band: QuantityBand; warranty_months: number
+  default_quantity_band: QuantityBand; warranty_months: number; category: string; brand: string
+  connection: string; pack_size: number
 }
 export type QuantityBand = 'single' | 'small' | 'medium' | 'bulk'
 export const quantityLabels: Record<QuantityBand, string> = {
@@ -12,9 +13,10 @@ export const quantityLabels: Record<QuantityBand, string> = {
 }
 export type ProductRecord = {
   id: string; kind: 'internal' | 'market'; source_id: string; review_version: number; trusted: boolean
+  mapped_product: string | null
   identity: { status: 'verified' | 'confirmed' | 'review' | 'conflict' | 'unknown'; product_id: string | null; reasons: string[]; candidates: Candidate[] }
   payload: { record_key: string; document: string; name: string; brand: string | null; mpn: string | null; model: string | null
-    warranty_months: number; business_unit: string; region: string; date: string; source_label: string }
+    warranty_months: number; business_unit: string; region: string; date: string; source_label: string; local_item_code?: string | null }
 }
 export type Identities = { items: ProductRecord[]; counts: Record<string, number>; matched: number; total: number; products: Product[] }
 export type PurchaseGroup = {
@@ -47,6 +49,8 @@ export const identityLabels: Record<string, string> = {
 export const fptReasons: Record<string, string> = {
   manufacturer_part: 'Mã nhà sản xuất trùng khớp', complete_specification: 'Cùng hãng, mẫu và cấu hình',
   analyst_confirmed_part: 'Chuyên viên đã xác nhận mã hãng', identity_conflict: 'Thông tin nhận dạng không nhất quán',
+  approved_local_code: 'Khớp theo mã nội bộ đã được duyệt',
+  local_mapping_conflict: 'Mã nội bộ đã lưu mâu thuẫn với thông tin trên chứng từ',
   identity_ambiguous: 'Có nhiều biến thể cùng tên', identity_incomplete: 'Thiếu thuộc tính để xác nhận',
   identity_unknown: 'Chưa có ứng viên trong danh mục', price_unit: 'Khác tiền tệ, đơn vị hoặc đóng gói',
   price_qty: 'Khác quy mô đơn', price_condition: 'Khác tình trạng sản phẩm', price_warranty: 'Khác thời hạn bảo hành',
@@ -56,6 +60,7 @@ export const fptReasons: Record<string, string> = {
   material_conflict: 'Có thuộc tính mâu thuẫn', specification_match: 'Quy cách cùng loại', name_similarity: 'Tên gọi tương tự',
 }
 export const fptTerms: Record<string, string> = {
+  local_item_code: 'Mã hàng của đơn vị', category: 'Nhóm hàng',
   record_key: 'Mã dòng', document: 'Chứng từ', name: 'Tên ghi nhận', brand: 'Thương hiệu', model: 'Mẫu',
   mpn: 'Mã nhà sản xuất', color: 'Màu', connection: 'Kết nối', pack_size: 'Số chiếc/gói', qty: 'Số lượng',
   warranty_months: 'Bảo hành (tháng)', unit_price: 'Đơn giá gốc', tax_basis: 'Cơ sở VAT', tax_pct: 'Thuế suất',

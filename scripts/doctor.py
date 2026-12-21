@@ -47,7 +47,7 @@ def main():
         except (OSError, ValueError, OverflowError):
             print(f"{name}: invalid or unavailable in this environment")
     for key in ("DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "FDX_APPROVED_PROVIDER_HOST", "FDX_DSH_LIVE_OPT_IN",
-                "FDX_DSH_MAX_SPEND_USD", "FDX_REPLAY_MAX_SPEND_USD"):
+                "FDX_DSH_MAX_SPEND_USD"):
         print(f"{key}: {'present' if config.get(key) else 'absent'}")
 
 

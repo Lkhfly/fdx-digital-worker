@@ -119,6 +119,10 @@ def main():
     write_samples("09_negative_duplicate", "Quote", [QUOTE_V1[0], QUOTE_V1[0]], QUOTE_FIELDS)
     write_samples("10_negative_terms", "Quote",
                   [dict(QUOTE_V1[0], warranty_months=12, currency="USD", fee_vnd=1000)], QUOTE_FIELDS)
+    write_samples("11_evidence_walkthrough", "Quote", [
+        QUOTE_V1[0], QUOTE_V1[3], dict(QUOTE_V1[3], line_id="L5"),
+        dict(QUOTE_V1[3], line_id="L6", warranty_months=36),
+    ], QUOTE_FIELDS)
     expected = {
         "L1": {"status": "above_ceiling", "ref": "C1", "gap_vnd": "80000000", "variance_pct": "8.00", "dat_history_pct": "0.5"},
         "L2": {"status": "within_reference", "ref": "P2", "net_vnd": "3000000", "gap_vnd": "0"},

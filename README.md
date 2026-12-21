@@ -51,4 +51,6 @@ Use a private HTTPS preview from your laptop or an access-controlled HTTPS rever
 
 The [FPT leadership walkthrough](docs/demo.vi.md), [identity and market evidence](docs/fpt-evidence.md), [acceptance results](docs/acceptance.md), [architecture](docs/architecture.md), [Proterial reuse](docs/reuse.md) and [DSH compatibility](docs/dsh-compatibility.md) describe the implementation.
 
-The earlier procurement prototype is available at [Hồ sơ mua sắm bổ trợ](http://127.0.0.1:3210/procurement). Contract audits, RFQ, request review and procurement skill replay are secondary workflows.
+The [AI engineering and DeepSeek Harness guide](docs/ai-architecture.md) explains the architecture, traces a real model session, and records why each part was chosen.
+
+The procurement workspace provides contract audits, RFQ and request review. **Cải tiến** checks the evidence and follow-up options for actual quote and product-identity results. [Procurement](http://127.0.0.1:3210/procurement), [Improvement review](http://127.0.0.1:3210/procurement#cai-tien)

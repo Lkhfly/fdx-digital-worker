@@ -6,7 +6,7 @@ export UV_CACHE_DIR := $(CURDIR)/.cache/uv
 export PLAYWRIGHT_BROWSERS_PATH := $(CURDIR)/.cache/playwright
 export NEXT_TELEMETRY_DISABLED := 1
 
-.PHONY: doctor setup probe-dat fixtures seed dsh-build dsh-check dev serve test e2e dsh-live demo-check stop lint build reset api-types procurement-dsh-live
+.PHONY: doctor setup probe-dat fixtures seed dsh-build dsh-check dev serve test e2e dsh-live qwen-live demo-check stop lint build reset api-types procurement-dsh-live
 
 doctor:
 	@if test -x "$(PYTHON)"; then "$(PYTHON)" scripts/doctor.py; else python3.12 scripts/doctor.py; fi
@@ -56,6 +56,9 @@ e2e:
 
 dsh-live:
 	"$(PYTHON)" scripts/fpt_live.py
+
+qwen-live:
+	"$(PYTHON)" scripts/fpt_live.py --provider qwen
 
 procurement-dsh-live:
 	"$(PYTHON)" scripts/dsh_live.py

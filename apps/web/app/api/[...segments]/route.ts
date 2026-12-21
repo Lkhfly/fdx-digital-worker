@@ -3,7 +3,7 @@ export const runtime = 'nodejs'
 
 const allowed = new Set([
   'session', 'capabilities', 'samples', 'cases', 'revisions', 'runs', 'findings', 'evidence',
-  'benchmarks', 'request-clusters', 'skills', 'fpt',
+  'benchmarks', 'request-clusters', 'improvement', 'fpt',
 ])
 const limit = 5 * 1024 * 1024 + 70_000
 type Context = { params: Promise<{ segments: string[] }> }

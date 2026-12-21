@@ -40,7 +40,7 @@ def main():
             print(f"  Configure {blocker}")
         if not settings.live_blockers():
             print("  Run make dsh-live with the approved provider.")
-    print("See docs/acceptance.md for measured replay, restart and browser checks.")
+    print("See docs/acceptance.md for output assessments, restart and browser checks.")
 
 
 if __name__ == "__main__":

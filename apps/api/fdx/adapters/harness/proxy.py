@@ -37,8 +37,10 @@ class ApprovedProvider:
         self.reserved += worst_case
         headers = {
             "x-api-key": settings.provider_key, "anthropic-version": "2023-06-01",
-            "accept": "text/event-stream", "x-deepseek-harness-session-id": session,
+            "accept": "text/event-stream",
         }
+        if settings.provider == "deepseek":
+            headers["x-deepseek-harness-session-id"] = session
         try:
             async with httpx.AsyncClient(timeout=45, follow_redirects=False, trust_env=False) as client:
                 async with client.stream("POST", url, headers=headers, json=body) as response:

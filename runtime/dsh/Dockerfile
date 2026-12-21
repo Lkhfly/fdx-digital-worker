@@ -26,7 +26,7 @@ COPY --from=build --chown=65532:65532 /opt/fdx-home-template /opt/fdx-home-templ
 COPY --from=build /opt/fdx-bundle /opt/fdx-bundle
 COPY --from=build /opt/packed /opt/packed
 COPY --from=build /opt/resolved.yml /opt/resolved.yml
-COPY runner.py /opt/runner.py
+COPY --chmod=0644 runner.py /opt/runner.py
 USER 65532:65532
 WORKDIR /tmp
 CMD ["python", "/opt/runner.py"]

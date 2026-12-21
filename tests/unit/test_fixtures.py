@@ -30,7 +30,7 @@ def test_seed_is_idempotent_and_scoped(tmp_path):
     with store.read() as cx:
         assert cx.exec_driver_sql("PRAGMA foreign_keys").scalar() == 1
         assert cx.exec_driver_sql("PRAGMA journal_mode").scalar() == "wal"
-        assert cx.exec_driver_sql("SELECT version_num FROM alembic_version").scalar() == "0002"
+        assert cx.exec_driver_sql("SELECT version_num FROM alembic_version").scalar() == "0003"
         w1, w2 = sorted(rows(cx, schema.workspaces), key=lambda r: r["code"])
         assert len(rows(cx, schema.references, workspace=w1["id"])) == 5
         assert [r["ref"] for r in rows(cx, schema.references, workspace=w2["id"])] == ["C-PRIVATE"]

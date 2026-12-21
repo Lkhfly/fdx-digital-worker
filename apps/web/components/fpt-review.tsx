@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { ArrowDownToLine, ArrowRight, BadgeCheck, CircleHelp, FileSpreadsheet, ScanLine, Search, Sparkles, TriangleAlert } from 'lucide-react'
-import type { Run } from '../lib/api'
+import type { IdentityProvider, ModelOption, Run } from '../lib/api'
 import type { FptSource, Identities, ProductRecord } from '../lib/fpt'
 import { fptReasons, fptTerms, identityLabels, regionNames, unitNames, variants } from '../lib/fpt'
 import { amount, currency, day } from '../lib/format'
@@ -69,15 +69,20 @@ export function IdentityTable({ data, query, status, kind, onQuery, onStatus, on
   </div>
 }
 
-export function IdentityDetail({ record, run, busy, analyst, configured, onSource, onInvestigate, onCancel, onConfirm }: {
-  record: ProductRecord; run: Run | null; busy: boolean; analyst: boolean; configured: boolean
-  onSource: (s: string) => void; onInvestigate: () => void; onCancel: (id: string) => void
+export function IdentityDetail({ record, run, busy, analyst, providers, onSource, onInvestigate, onCancel, onConfirm, onMapping }: {
+  record: ProductRecord; run: Run | null; busy: boolean; analyst: boolean; providers: ModelOption[]
+  onSource: (s: string) => void; onInvestigate: (provider: IdentityProvider) => void; onCancel: (id: string) => void
   onConfirm: (product: string, part: string, reason: string) => void
+  onMapping: (product: string, reason: string) => void
 }) {
   const [choice, setChoice] = useState('')
   const [part, setPart] = useState('')
   const [comment, setComment] = useState('')
   const [checked, setChecked] = useState(false)
+  const [mappingReason, setMappingReason] = useState('')
+  const [provider, setProvider] = useState<IdentityProvider | null>(null)
+  const selected = providers.find(option => option.id === provider) || providers.find(option => option.available)
+  const runModel = providers.find(option => option.id === (run?.provider || 'deepseek'))
   const candidates = record.identity.candidates
   const phase = run?.status
   const active = phase === 'queued' || phase === 'running'
@@ -98,13 +103,20 @@ export function IdentityDetail({ record, run, busy, analyst, configured, onSourc
           <EvidenceLink id={c.evidence_id} onSource={onSource}>Căn cứ danh mục</EvidenceLink></div>
       </article>)}</div> : <p className="subtle">Chưa tìm được mã phù hợp trong danh mục được phép.</p>}
     </section>
-    <section className="panel inset"><div className="section-head compact"><div><h3>DeepSeek Harness</h3>
-      <p>{run?.verified ? 'Đề xuất đã kiểm chứng lượt truy xuất' : active ? 'Đang thu thập căn cứ' :
-        !configured ? 'Chưa sẵn sàng · Có thể đối chiếu căn cứ bên trên' : 'Rà soát tên gọi và các biến thể có thể trùng'}</p></div>
+    <section className="panel inset"><div className="section-head compact"><div><h3>Đề xuất định danh</h3>
+      <p>{active ? 'Đang thu thập căn cứ' : selected?.available ? 'Đối chiếu tên gọi và các biến thể' : 'Chưa có mô hình AI sẵn sàng'}</p></div>
       {active && run ? <button className="button secondary" onClick={() => onCancel(run.id)}>Hủy lượt AI</button> :
-        <button className="button primary" disabled={!analyst || !configured || !record.trusted || busy} onClick={onInvestigate}>
+        <button className="button primary" disabled={!analyst || !selected?.available || !record.trusted || busy}
+          onClick={() => { if (selected) onInvestigate(selected.id) }}>
           <Sparkles size={16} />Đề xuất bằng AI</button>}</div>
-      {result && <p>Đề xuất: {candidates.find(c => c.product_id === result.candidate_id)?.name || 'Chuyên viên xem lại'} · {
+      {analyst && <label className="field">Mô hình AI
+        <select value={selected?.id || ''} disabled={active || busy} onChange={e => setProvider(e.target.value as IdentityProvider)}>
+          {!selected && <option value="" disabled>Chưa có mô hình sẵn sàng</option>}
+          {providers.map(option => <option key={option.id} value={option.id} disabled={!option.available}>
+            {option.label}{option.available ? ` · ${option.model}` : ' · Chưa cấu hình'}
+          </option>)}
+        </select></label>}
+      {result && <p>{runModel?.label || 'AI'} · {candidates.find(c => c.product_id === result.candidate_id)?.name || 'Chuyên viên xem lại'} · {
         Array.isArray(result.reason_codes) ? result.reason_codes.map(r => fptReasons[String(r)] || String(r)).join(', ') : ''
       }</p>}
       {run?.error && <p className="warning-text">Cần rà soát thủ công. Kết quả nhận diện theo quy tắc vẫn có sẵn.</p>}
@@ -123,6 +135,17 @@ export function IdentityDetail({ record, run, busy, analyst, configured, onSourc
       </form>
     </section>}
     {record.identity.status === 'conflict' && <div className="info-bar"><TriangleAlert size={16} />Đối chiếu lại mã hãng và cấu hình trước khi đưa giá vào so sánh.</div>}
+    {data.local_item_code && <section className="panel inset"><h3>Mã hàng của đơn vị</h3>
+      <p>{data.local_item_code} · {unitNames[data.business_unit] || data.business_unit}</p>
+      {record.mapped_product && <p><strong>Đã lưu liên kết</strong> · {record.mapped_product}</p>}
+      {analyst && candidate && !record.mapped_product && <form className="form-stack" onSubmit={e => {
+        e.preventDefault(); onMapping(candidate.product_id, mappingReason)
+      }}>
+        <p className="subtle">Dùng liên kết này cho các đơn sau của cùng đơn vị khi thông số phù hợp.</p>
+        <label className="field">Căn cứ liên kết mã nội bộ<textarea value={mappingReason} onChange={e => setMappingReason(e.target.value)} required minLength={8} maxLength={400} /></label>
+        <button className="button secondary" disabled={busy}>Lưu liên kết mã nội bộ</button>
+      </form>}
+    </section>}
   </div>
 }
 

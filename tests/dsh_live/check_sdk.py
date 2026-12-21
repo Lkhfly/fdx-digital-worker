@@ -170,7 +170,8 @@ async def test_isolated_model_timeout_terminates_the_job():
                             capture_output=True, check=False)
     assert result.returncode
 
-async def test_fpt_identity_roundtrip_uses_separate_read_only_roster(tmp_path):
+@pytest.mark.parametrize("provider_id", ["deepseek", "qwen"])
+async def test_fpt_identity_roundtrip_uses_separate_read_only_roster(tmp_path, provider_id):
     from decimal import Decimal
 
     from fdx.adapters.proterial.rules import DatProcurementRules
@@ -193,12 +194,16 @@ async def test_fpt_identity_roundtrip_uses_separate_read_only_roster(tmp_path):
     settings = Settings(synthetic=True, dsh_enabled=True, live_opt_in=True, provider="deepseek",
                         model="deepseek-v4-flash", provider_url="https://simulation.invalid",
                         provider_host="simulation.invalid", provider_key="placeholder",
-                        spend_limit=Decimal(1), input_price=Decimal(1), output_price=Decimal(1))
+                        spend_limit=Decimal(1), input_price=Decimal(1), output_price=Decimal(1),
+                        qwen_enabled=True, qwen_model="qwen4-35b-a3b", qwen_key="placeholder",
+                        qwen_url="https://dashscope-intl.aliyuncs.com/apps/anthropic",
+                        qwen_spend_limit=Decimal(1), qwen_input_price=Decimal(1), qwen_output_price=Decimal(1))
+    model = settings.for_identity(provider_id).model
     with db.read() as cx:
         who = row(cx, s.actors, handle="analyst")
         actor = get_actor(cx, who["id"], who["workspace"])
         observation = row(cx, s.fpt_observations, record_key="I-ALIAS")
-    identifier = queue_identity(db, actor, settings, rules, observation["id"])
+    identifier = queue_identity(db, actor, settings, rules, observation["id"], provider=provider_id)
     run, *_ = claim(db)
     assert run["id"] == identifier
     credentials = gateway.issue(run, "I-ALIAS", expected, scopes=[IDENTITY_SCOPE])
@@ -209,12 +214,12 @@ async def test_fpt_identity_roundtrip_uses_separate_read_only_roster(tmp_path):
         async def __call__(self, body, _session):
             blocks = [b for m in body["messages"] for b in m["content"] if b.get("type") == "tool_result"]
             if not blocks:
-                return create_sse(settings.model, tool="get_product_record", args={"line_id": "I-ALIAS"}, key="toolu_original")
+                return create_sse(model, tool="get_product_record", args={"line_id": "I-ALIAS"}, key="toolu_original")
             if len(blocks) == 1:
-                return create_sse(settings.model, tool="get_identity_candidates", args={"line_id": "I-ALIAS"}, key="toolu_candidates")
+                return create_sse(model, tool="get_identity_candidates", args={"line_id": "I-ALIAS"}, key="toolu_candidates")
             first, second = [json.loads(b["content"][0]["text"]) for b in blocks]
             grey = next(c for c in second["facts"]["catalogue_candidates"] if c["product_id"] == "M185-GREY")
-            return create_sse(settings.model, text=json.dumps(dict(
+            return create_sse(model, text=json.dumps(dict(
                 line_id="I-ALIAS", action="propose", candidate_id="M185-GREY", reason_codes=["name_similarity"],
                 evidence_ids=[first["evidence_ids"][0], grey["evidence_id"]],
             )))
@@ -223,7 +228,7 @@ async def test_fpt_identity_roundtrip_uses_separate_read_only_roster(tmp_path):
         return await gateway.call(token, tool, args.line_id)
 
     receipt = await DockerHarness(IdentityProvider(), lookup, deadline=30).run(
-        session=run["session_id"], model=settings.model, system="Only suggest identity from the two tools.",
+        session=run["session_id"], model=model, system="Only suggest identity from the two tools.",
         task="Review I-ALIAS.", tools=sorted(expected), line_id="I-ALIAS", lookup_token=credentials,
     )
     assert len(receipt.calls) == 2 and all(set(request["tools"]) == expected for request in receipt.requests)
@@ -233,5 +238,7 @@ async def test_fpt_identity_roundtrip_uses_separate_read_only_roster(tmp_path):
         assert validate_identity(receipt.final, *facts, receipt.calls)["candidate_id"] == "M185-GREY"
         assert not row(cx, s.fpt_confirmations, observation_id=observation["id"])
     assert receipt.source == "simulated_provider"
-    with Path("artifacts/fpt-dsh-check.json").open("w") as handle:
-        json.dump({"source": receipt.source, "requests": receipt.requests, "calls": receipt.calls}, handle, indent=2)
+    filename = "fpt-dsh-check.json" if provider_id == "deepseek" else "fpt-qwen-check.json"
+    with (Path("artifacts") / filename).open("w") as handle:
+        json.dump({"source": receipt.source, "provider": provider_id, "requests": receipt.requests,
+                   "calls": receipt.calls}, handle, indent=2)

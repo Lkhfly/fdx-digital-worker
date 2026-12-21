@@ -4,6 +4,8 @@ from fixtures.generate import write_samples
 OBSERVED = "2026-12-20"
 GREY, BLUE, RED = "M185-GREY", "M185-BLUE", "M185-RED"
 KEYBOARD, HEADSET, MONITOR = "K120-BLACK", "H390-BLACK", "P2422H-BLACK"
+CATEGORIES = {GREY: "Chuột", BLUE: "Chuột", RED: "Chuột", KEYBOARD: "Bàn phím",
+              HEADSET: "Tai nghe", MONITOR: "Màn hình"}
 DISTRIBUTOR = "https://logitech.cms.com.vn/san-pham/chuot-khong-day-m185/"
 CATALOGUE = [
     {"id": key, "name": f"Logitech M185 · {label}", "brand": "Logitech", "model": "M185",
@@ -41,8 +43,17 @@ FIELDS = [
     "record_key", "document", "name", "brand", "model", "mpn", "color", "connection", "pack_size",
     "qty", "unit", "warranty_months", "condition", "currency", "unit_price", "tax_basis", "tax_pct",
     "date", "region", "business_unit", "delivery", "state", "source_label", "source_url", "access_date",
-    "price_type", "capture",
+    "price_type", "capture", "local_item_code",
 ]
+MASTER_FIELDS = [
+    "sku", "category", "name", "brand", "model", "mpn", "color", "connection", "pack_size",
+    "warranty_months", "aliases", "source_url",
+]
+MASTER_SAMPLE = dict(
+    sku="HUB-U7-GREY", category="Phụ kiện USB", name="Hub USB-C 7 cổng · xám", brand="FDX Demo",
+    model="U7", mpn="DEMO-U7-7G", color="grey", connection="USB-C", pack_size=1,
+    warranty_months=12, aliases="Hub USB-C 7 cổng|Cổng mở rộng USB-C U7", source_url="",
+)
 NAMES = [
     ("Chuột không dây Logitech M185 xám", "LOGI M185 | xám than | USB", "LEDGER HN · Logitech Mouse M185 Grey"),
     ("Logitech M185 Swift Gray", "CHUOT QUANG KHONG DAY M185 XAM", "M185 2.4G Mouse · Grey · Logitech"),
@@ -143,6 +154,16 @@ def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     write_samples("fpt_internal", "FPT_Purchases", ORDERS, FIELDS)
     write_samples("fpt_market", "Market_Observations", MARKET, FIELDS)
+    write_samples("fpt_product_master", "Product_Master", [MASTER_SAMPLE], MASTER_FIELDS)
+    demo_base = dict(BASE, business_unit="FPT-A", region="HN", date="2026-11-27", unit_price=375000,
+                     model="U7", brand="FDX Demo", mpn="DEMO-U7-7G", connection="USB-C",
+                     warranty_months=12, local_item_code="USB-HUB-07", source_label="Đơn mua mô phỏng danh mục")
+    demo_orders = [
+        dict(demo_base, record_key="PO-MASTER-01", document="FPT-MASTER-PO-01", name="Hub USB-C U7 7 cổng"),
+        dict(demo_base, record_key="PO-MASTER-02", document="FPT-MASTER-PO-02", name="Phụ kiện bàn làm việc",
+             brand="", model="", mpn="", color="", connection=""),
+    ]
+    write_samples("fpt_master_orders", "FPT_Purchases", demo_orders, FIELDS)
 
 
 if __name__ == "__main__":

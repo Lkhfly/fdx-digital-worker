@@ -1,9 +1,12 @@
 from dataclasses import replace
+from decimal import Decimal
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from fdx.adapters.proterial.rules import DatProcurementRules
+from fdx.adapters.harness import proxy
 from fdx.adapters.sqlite import schema as s
 from fdx.adapters.sqlite.store import Store, row
 from fdx.application.fpt import (
@@ -154,3 +157,56 @@ def test_ai_proposal_needs_two_scoped_sources():
         validate_identity(f"Analysis:\n{fenced}", record, candidate, calls)
     with pytest.raises(HarnessFailure, match="unsupported_identity_reason"):
         validate_identity(json.dumps(dict(answer, reason_codes=["manufacturer_part"])), record, candidate, calls)
+
+
+def provider_settings(tmp_path):
+    return Settings(data=tmp_path, dsh_enabled=True, live_opt_in=True, model="deepseek-flash",
+                    provider_url="https://api.deepseek.com/anthropic", provider_host="api.deepseek.com",
+                    provider_key="deepseek-test", spend_limit=Decimal("0.10"), input_price=Decimal("0.30"),
+                    output_price=Decimal("1.20"), qwen_enabled=True, qwen_model="qwen4-35b-a3b",
+                    qwen_url="https://dashscope-intl.aliyuncs.com/apps/anthropic", qwen_key="qwen-test",
+                    qwen_spend_limit=Decimal("0.10"), qwen_input_price=Decimal("0.06"), qwen_output_price=Decimal("0.36"))
+
+
+def test_identity_provider_selection_is_scoped_and_idempotent(group, tmp_path):
+    store, _, _ = group
+    settings = provider_settings(tmp_path)
+    with TestClient(create_app(settings)) as client:
+        headers = login(client, "analyst")
+        identifier = client.get("/api/fpt/identities", params={"q": "I-ALIAS"}).json()["items"][0]["id"]
+        url = f"/api/fpt/observations/{identifier}/investigate"
+        offers = client.get("/api/capabilities").json()["identity_providers"]
+        assert [(option["id"], option["available"]) for option in offers] == [("deepseek", True), ("qwen", True)]
+        assert all(set(option) == {"id", "label", "available", "model"} for option in offers)
+        deepseek = client.post(url, json={}, headers=headers).json()["run_id"]
+        qwen = client.post(url, json={"provider": "qwen"}, headers=headers).json()["run_id"]
+        assert deepseek != qwen
+        assert client.post(url, json={"provider": "qwen"}, headers=headers).json()["run_id"] == qwen
+        assert client.get(f"/api/runs/{qwen}").json()["provider"] == "qwen"
+        assert client.post(url, json={"provider": "custom"}, headers=headers).status_code == 422
+        buyer = login(client, "buyer", headers["x-fdx-csrf"])
+        assert client.post(url, json={"provider": "qwen"}, headers=buyer).status_code == 403
+    with store.read() as cx:
+        assert row(cx, s.runs, id=qwen)["data"]["model"] == "qwen4-35b-a3b"
+    restricted = replace(settings, qwen_url="https://dashscope-intl.aliyuncs.com.evil.test/apps/anthropic")
+    with TestClient(create_app(restricted)) as client:
+        headers = login(client, "analyst")
+        assert client.post(url, json={"provider": "qwen"}, headers=headers).status_code == 503
+        assert client.post(url, json={}, headers=headers).status_code == 202
+
+
+async def test_qwen_messages_route_and_cost(tmp_path, monkeypatch):
+    settings = provider_settings(tmp_path).for_identity("qwen")
+    original_client = httpx.AsyncClient
+
+    def reply(request):
+        assert str(request.url) == "https://dashscope-intl.aliyuncs.com/apps/anthropic/v1/messages"
+        assert request.headers["x-api-key"] == "qwen-test" and "x-deepseek-harness-session-id" not in request.headers
+        assert b'"model":"qwen4-35b-a3b"' in request.content
+        return httpx.Response(200, headers={"content-type": "text/event-stream"},
+                              content=b'data: {"usage":{"input_tokens":1000,"output_tokens":100}}\n\n')
+
+    monkeypatch.setattr(proxy.httpx, "AsyncClient", lambda **kwargs: original_client(transport=httpx.MockTransport(reply), **kwargs))
+    provider = proxy.ApprovedProvider(settings)
+    await provider({"model": "qwen4-35b-a3b", "stream": True, "max_tokens": 768}, "synthetic-session")
+    assert provider.cost == Decimal("0.000096")

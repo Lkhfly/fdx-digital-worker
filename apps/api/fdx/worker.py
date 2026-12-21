@@ -10,7 +10,8 @@ LOG = logging.getLogger("fdx.worker")
 
 async def serve():
     services = compose()
-    worker = Worker(services.store, services.rules, services.investigator, services.learning, services.fpt_investigator)
+    worker = Worker(services.store, services.rules, services.investigator, identity=services.fpt_investigator,
+                    assess=services.assessor)
     stop = asyncio.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         asyncio.get_running_loop().add_signal_handler(sig, stop.set)

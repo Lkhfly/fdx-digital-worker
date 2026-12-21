@@ -21,3 +21,9 @@ The review date records when the listing evidence was consulted. The published p
 ## Import fields
 
 Use `fpt_internal.xlsx` or `fpt_market.xlsx` from the app for the exact allowed columns. Internal imports identify the business unit, region, purchase document, transaction date, unit, pack size, quantity, VAT basis, price, condition and warranty. Use synthetic internal records in this demo. Market imports also require an HTTPS source URL, source name, date of consultation and a listed or promotional price type. Imports preserve source excerpts, reject conflicting duplicate documents and keep purchase and market evidence separate.
+
+## Maintaining the product master
+
+In **Định danh sản phẩm → Danh mục sản phẩm chuẩn**, view the six starting entries in four categories and open a product to trace its source, alternate names, approved item codes, and matching orders. Use `fpt_product_master.xlsx` to prepare additions. The analyst checks the proposed SKU, part number and product attributes before each row enters the active catalogue. Existing SKUs and manufacturer part numbers are protected from duplicate approval.
+
+For the walkthrough, approve **HUB-U7-GREY** and upload `fpt_master_orders.xlsx` through the purchase import. Open **PO-MASTER-01** and record the evidence for mapping **FPT-A / USB-HUB-07** to the new SKU. The same code on **PO-MASTER-02** is then resolved from the mapping even though the second PO uses a generic description. The business unit and existing identity checks still apply. The optional `local_item_code` column should be stored as text so Excel preserves leading zeroes.

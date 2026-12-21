@@ -62,13 +62,13 @@ def import_quote(store, rules, actor, filename, data, case_id=None, parent_id=No
     with store.write() as cx:
         refs = [r["payload"] for r in rows(cx, s.references, workspace=actor.workspace)]
         fixtures = ROOT / "fixtures" / "generated"
-        verified = trusted_fixture or any(
-            file.is_file() and sha256(file.read_bytes()).hexdigest() == digest
-            for stem in ("01_quote_v1", "03_revision_12m", "04_revision_36m")
+        matched_fixture = next((
+            stem for stem in ("01_quote_v1", "03_revision_12m", "04_revision_36m", "11_evidence_walkthrough")
             for suffix in (".xlsx", ".csv")
             for file in (fixtures / (stem + suffix),)
-        )
-        policy = dict(POLICY, hash=POLICY_HASH, verified_fixture=verified)
+            if file.is_file() and sha256(file.read_bytes()).hexdigest() == digest
+        ), None)
+        policy = dict(POLICY, hash=POLICY_HASH, verified_fixture=trusted_fixture or matched_fixture is not None)
         policy["ceiling_feed_complete"] = bool(refs) and policy["ceiling_feed_complete"]
         snap_key = fingerprint([policy, sorted(refs, key=lambda r: r["ref"]), sorted(aliases)])
         dedupe = fingerprint([supplier, digest, parent_id, snap_key])
@@ -104,6 +104,12 @@ def import_quote(store, rules, actor, filename, data, case_id=None, parent_id=No
         for line in parsed.lines:
             eid = source_record(cx, owner, source=filename, sheet=parsed.sheet, number=line["row"],
                                 excerpt=line["raw"], columns=parsed.columns, digest=digest)
+            if matched_fixture == "11_evidence_walkthrough" and line["line_id"] == "L4":
+                attachment = {"line_id": "L4", "sku": "SWI-D", "warranty_months": 12, "status": "approved"}
+                proof = source_record(cx, owner, source="Phụ lục bảo hành đã duyệt · mô phỏng",
+                                      sheet="ApprovedWarranty", number=2, excerpt=attachment, columns={},
+                                      digest=fingerprint(attachment))
+                line = dict(line, approved_warranty=12, supporting_evidence_ids=[proof])
             add(cx, s.lines, **owner, line_id=line["line_id"], evidence_id=eid, payload=line)
         reference_file = "02_references.xlsx"
         ref_path = ROOT / "fixtures" / "generated" / reference_file

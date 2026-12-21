@@ -11,21 +11,34 @@ export const WARRANTY_12 = '03_revision_12m.xlsx'
 export const WARRANTY_36 = '04_revision_36m.xlsx'
 const DRAFT = 'Anh/chị vui lòng xác nhận thời hạn bảo hành của sản phẩm này?'
 
+type ReviewEvidence = {
+  approved_warranty: number | null; missing_warranty: boolean
+  sources: { id: string; label: string; kind: string; reason?: string }[]
+}
+const sourceKinds: Record<string, string> = {
+  approved_warranty: 'Bảo hành', ceiling: 'Giá trần hợp đồng', history: 'Đơn mua trước',
+  reference: 'Tham chiếu áp dụng', excluded: 'Tham chiếu loại trừ',
+}
+
 export type DetailProps = {
   line: Finding; preview: Preview; currentCase: Case; change: Difference | null; cap: Capabilities | null
   run: Run | null; buyer: boolean; onSource: (id: string) => void; busy: boolean
   onSimulate: (quantity: number) => Promise<Simulation | null>; onInvestigate: (question: 'explain' | 'clarify') => void
   onDecision: (value: Decision) => void; onRevision: (file: File, parent: string) => void
-  loadRevision: (sample: string, parent: string) => void; onCancel: (id: string) => void
+  loadRevision: (sample: string, parent: string) => void; onCancel: (id: string) => void; onFeedback: () => void
 }
 
 export function Detail({ line, preview, currentCase, change, cap, run, buyer, onSource, busy,
-  onSimulate, onInvestigate, onDecision, onRevision, loadRevision, onCancel }: DetailProps) {
+  onSimulate, onInvestigate, onDecision, onRevision, loadRevision, onCancel, onFeedback }: DetailProps) {
   const [quantity, setQuantity] = useState(Number(line.quantity || 1))
   const [scenario, setScenario] = useState<Simulation | null>(null)
   const [view, setView] = useState<'evidence' | 'simulation' | 'clarification' | 'decision' | 'revision'>('evidence')
   const [sources, setSources] = useState<Evidence[]>([])
   const [sourcesError, setSourcesError] = useState(false)
+  const [evidenceSearch, setEvidenceSearch] = useState<ReviewEvidence | null>(null)
+  const [evidencePreview, setEvidencePreview] = useState<Evidence | null>(null)
+  const [searchingEvidence, setSearchingEvidence] = useState(false)
+  const [searchError, setSearchError] = useState('')
   const [draft, setDraft] = useState(DRAFT)
   const [reviewed, setReviewed] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -39,6 +52,7 @@ export function Detail({ line, preview, currentCase, change, cap, run, buyer, on
   const dshEnabled = cap?.dsh_state !== 'unavailable' && !!cap?.db_ready
   const active = run?.finding_id === line.id ? run : null
   const isRunning = active && ['queued', 'running'].includes(active.status)
+  const foundWarranty = evidenceSearch?.approved_warranty
 
   useEffect(() => {
     let active = true
@@ -58,6 +72,22 @@ export function Detail({ line, preview, currentCase, change, cap, run, buyer, on
   async function copyDraft() {
     try { await navigator.clipboard.writeText(draft); setCopied(true); setCopyFailed(false) }
     catch { setCopyFailed(true) }
+  }
+
+  async function findEvidence() {
+    setSearchingEvidence(true)
+    setSearchError('')
+    try { setEvidenceSearch(await api.get<ReviewEvidence>('/findings/' + line.id + '/review-evidence')) }
+    catch (error) { setSearchError((error as Error).message) }
+    finally { setSearchingEvidence(false) }
+  }
+
+  function recordWarrantyFeedback(months: number) {
+    setAction('close_review')
+    setOutcome('confirmed')
+    setCorrection('warranty_already_provided')
+    setJustification(`Phụ lục đã duyệt ghi bảo hành ${months} tháng cho dòng ${line.line_id}. Kiểm tra phụ lục trước khi hỏi lại.`)
+    setView('decision')
   }
 
   return <div className="stack detail">
@@ -83,6 +113,24 @@ export function Detail({ line, preview, currentCase, change, cap, run, buyer, on
       <div className="source-grid">{sources.map(record => <SourceCard key={record.id} record={record} compact />)}</div>
       {line.exclusions.length > 0 && <div className="panel inset"><h3>Tham chiếu loại trừ</h3>
         {line.exclusions.map(ref => <p key={ref.evidence_id}><EvidenceLink id={ref.evidence_id} onSource={onSource}>{ref.ref}</EvidenceLink> · {reason(ref.reason)}</p>)}</div>}
+      <section className="panel inset">
+        <div className="section-head compact"><div><h3>Tìm thêm bằng chứng</h3><p>Tra trong phụ lục và nguồn được cấp quyền của dòng này.</p></div>
+          <button className="button secondary" onClick={findEvidence} disabled={searchingEvidence || busy}>{searchingEvidence ? 'Đang tìm' : 'Tìm trong hồ sơ'}</button></div>
+        {searchError && <p role="alert">{searchError}</p>}
+        {evidenceSearch && <div aria-live="polite">
+          {evidenceSearch.approved_warranty != null && <p><strong>Đã tìm thấy bảo hành {evidenceSearch.approved_warranty} tháng.</strong> Đối chiếu phụ lục, rồi ghi phản hồi nếu trợ lý đã bỏ sót nguồn này.</p>}
+          {evidenceSearch.missing_warranty && evidenceSearch.approved_warranty == null && <p>Chưa thấy phụ lục xác nhận bảo hành. Dùng Soạn câu hỏi để yêu cầu nhà cung cấp xác nhận.</p>}
+          {evidenceSearch.sources.map(source => <p key={source.id}>
+            <EvidenceLink id={source.id} onSource={id => api.get<Evidence>('/evidence/' + id)
+              .then(setEvidencePreview).catch(error => setSearchError(error.message))}>{source.label}</EvidenceLink> · {sourceKinds[source.kind]}
+            {source.reason && ' · ' + reason(source.reason)}
+          </p>)}
+          {!evidenceSearch.sources.length && !evidenceSearch.missing_warranty && <p>Chưa có nguồn bổ sung được cấp quyền cho dòng này.</p>}
+          {evidencePreview && <SourceCard record={evidencePreview} compact />}
+          {buyer && isCurrent && foundWarranty != null && <button className="button secondary"
+            onClick={() => recordWarrantyFeedback(foundWarranty)}>Ghi phản hồi bảo hành</button>}
+        </div>}
+      </section>
       {!dshEnabled && <div className="info-bar"><Sparkles size={16} />DeepSeek Harness chưa sẵn sàng. Có thể xem căn cứ và phép tính ở trên.</div>}
       {active && <section className="panel inset"><div className="section-head compact"><div><h3>Hoạt động DeepSeek Harness</h3>
         <p>{active.verified ? 'Đã kiểm chứng lượt gọi và nguồn trả về' : reason(active.error) === '—' ? statusLabels[active.status] : reason(active.error)}</p></div>
@@ -134,6 +182,7 @@ export function Detail({ line, preview, currentCase, change, cap, run, buyer, on
     </section>}
     {view === 'decision' && <section className="panel inset"><h3>Ghi nhận quyết định</h3>
       {line.decision && <p className="info-bar">Đã ghi nhận phiên bản {line.decision_version} · {String(line.decision.reason)}</p>}
+      {Boolean(line.decision?.correction) && <button className="button secondary" onClick={onFeedback}>Xem phản hồi trong Cải tiến</button>}
       <form className="form-stack" onSubmit={e => { e.preventDefault(); onDecision({
         action, outcome, reason: justification, version: line.decision_version ?? 0, correction: outcome === 'confirmed' ? correction : null,
       }) }}>

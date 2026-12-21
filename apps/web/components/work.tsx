@@ -6,6 +6,7 @@ import { day, stamp } from '../lib/format'
 import { FileButton, Pill, Notice } from './shared'
 
 export const SAMPLE = '01_quote_v1.xlsx'
+export const EVIDENCE_SAMPLE = '11_evidence_walkthrough.xlsx'
 const sampleNames = [
   [SAMPLE, 'Báo giá gốc', '4 mặt hàng'],
   ['02_references.xlsx', 'Nguồn tham chiếu', 'Hợp đồng và đơn mua'],
@@ -17,11 +18,11 @@ const sampleNames = [
 
 type WorkProps = {
   cases: Case[]; runs: Run[]; current: Preview | null; cap: Capabilities | null; busy: boolean
-  upload: (file: File) => void; useSample: () => void; audit: (rerun?: boolean) => void
+  upload: (file: File) => void; useSample: () => void; useEvidenceSample: () => void; audit: (rerun?: boolean) => void
   openCase: (id: string) => void; onRun: (run: Run) => void; showResults: () => void
 }
 
-export function Work({ cases, runs, current, cap, busy, upload, useSample, audit, openCase, onRun, showResults }: WorkProps) {
+export function Work({ cases, runs, current, cap, busy, upload, useSample, useEvidenceSample, audit, openCase, onRun, showResults }: WorkProps) {
   return <div className="stack work">
     <section className="work-hero">
       <div className="hero-lines" aria-hidden />
@@ -32,6 +33,7 @@ export function Work({ cases, runs, current, cap, busy, upload, useSample, audit
         <div className="actions">
           <FileButton onFile={upload} label="Tải báo giá" disabled={busy} />
           <button className="button hero-secondary" onClick={useSample} disabled={busy}><FileSpreadsheet size={17} />Dùng tệp mẫu<ArrowRight size={15} /></button>
+          <button className="button hero-secondary" onClick={useEvidenceSample} disabled={busy}>Dùng mẫu tìm bằng chứng</button>
         </div>
         <small>XLSX hoặc CSV UTF-8 · 5 MB · Tối đa 2.000 dòng</small>
       </div>

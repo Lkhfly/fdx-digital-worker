@@ -12,7 +12,7 @@ from fdx.application.cases import case_for, revision_for
 from fdx.application.investigate import skill_content
 from fdx.application.fpt import observation_for
 from fdx.application.jobs import TERMINAL, cancel, enqueue, run_for
-from fdx.application.revisions import decision
+from fdx.application.revisions import decision, review_evidence
 from fdx.domain.models import DomainError, fingerprint, not_found, stale
 
 from .auth import actor_for
@@ -28,12 +28,18 @@ def list_events(cx, workspace, run_id):
 
 def observable(record):
     data = record["data"]
-    return dict(record, result=data.get("result"), verified=data.get("verified", False), finding_id=data.get("finding_id"))
+    return dict(record, result=data.get("result"), verified=data.get("verified", False), finding_id=data.get("finding_id"),
+                provider=data.get("provider"))
 
 
 def scoped_run(cx, actor, run_id):
     record = run_for(cx, actor.workspace, run_id)
-    if record["mode"] == "identity_dsh":
+    data = record["data"]
+    if record["mode"] == "assessment_dsh" and data["workflow"] == "identity":
+        if actor.role != "analyst":
+            raise not_found()
+        observation_for(cx, actor, data["record_id"])
+    elif record["mode"] == "identity_dsh":
         if actor.role != "analyst":
             raise not_found()
         observation_for(cx, actor, record["data"].get("observation_id"))
@@ -45,7 +51,7 @@ def recent_runs(request: Request, actor=Depends(actor_for)):
     with request.app.state.services.store.read() as cx:
         records = []
         for item in rows(cx, s.runs, workspace=actor.workspace):
-            if item["mode"] == "heldout_trial":
+            if item["mode"] not in {"rules", "dsh", "identity_dsh"}:
                 continue
             try:
                 records.append(scoped_run(cx, actor, item["id"]) if item["mode"] == "identity_dsh" else item)
@@ -103,6 +109,12 @@ def cancel_run(run_id: str, request: Request, actor=Depends(actor_for)):
 @router.post("/findings/{finding_id}/decision", status_code=201)
 def buyer_decision(finding_id: str, body: DecisionInput, request: Request, actor=Depends(actor_for)):
     return decision(request.app.state.services.store, actor, finding_id, **body.model_dump())
+
+
+@router.get("/findings/{finding_id}/review-evidence")
+def finding_evidence(finding_id: str, request: Request, actor=Depends(actor_for)):
+    with request.app.state.services.store.read() as cx:
+        return review_evidence(finding_for(cx, actor.workspace, finding_id))
 
 
 @router.post("/findings/{finding_id}/investigate", response_model=IdResponse, status_code=202)

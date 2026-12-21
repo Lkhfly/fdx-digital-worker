@@ -1,4 +1,35 @@
 import { expect, test } from '@playwright/test'
+import { resolve } from 'node:path'
+
+test('product master approval makes a subsidiary item code reusable', async ({ page }) => {
+  await page.goto('/')
+  await expect(page).toHaveTitle('Price Intelligence Digital Worker · FPT Corporation')
+  await expect(page.locator('.brand')).toContainText('Phát triển bởi FPT Digital')
+  await expect(page.locator('.brand img')).toHaveJSProperty('complete', true)
+  await page.getByRole('button', { name: 'Danh mục sản phẩm chuẩn' }).click()
+  await expect(page.getByText('6 mã chuẩn · 4 nhóm hàng')).toBeVisible()
+  await page.getByRole('button', { name: 'Dùng mẫu danh mục' }).click()
+  await page.getByRole('button', { name: 'Rà soát HUB-U7-GREY' }).click()
+  await expect(page.getByRole('button', { name: 'Duyệt thêm mã chuẩn' })).toBeDisabled()
+  await page.getByRole('checkbox', { name: 'Tôi đã đối chiếu mã và quy cách' }).check()
+  await page.getByRole('button', { name: 'Duyệt thêm mã chuẩn' }).click()
+  await expect(page.getByText('7 mã chuẩn · 5 nhóm hàng')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Quan sát đơn mua' }).click()
+  const orders = resolve('../../fixtures/generated/fpt_master_orders.xlsx')
+  await page.getByLabel('Nhập đơn mua').setInputFiles(orders)
+  const search = page.getByRole('textbox', { name: 'Tìm quan sát' })
+  await search.fill('PO-MASTER-01')
+  await page.getByRole('button', { name: 'Xem định danh PO-MASTER-01' }).click()
+  const detail = page.getByRole('dialog')
+  await detail.getByLabel('Căn cứ liên kết mã nội bộ').fill('Mã và quy cách trùng chứng từ mô phỏng.')
+  await detail.getByRole('button', { name: 'Lưu liên kết mã nội bộ' }).click()
+  await expect(detail.getByText('Đã lưu liên kết', { exact: true })).toBeVisible()
+  await detail.getByRole('button', { name: 'Đóng hồ sơ' }).click()
+  await search.fill('PO-MASTER-02')
+  await page.getByRole('button', { name: 'Xem định danh PO-MASTER-02' }).click()
+  await expect(detail.getByText('Khớp theo mã nội bộ đã được duyệt')).toBeVisible()
+})
 
 test('FPT identity leads to internal and public market comparisons', async ({ page }) => {
   const images = process.env.FDX_E2E_SCREENSHOTS || '../../artifacts'
@@ -10,6 +41,10 @@ test('FPT identity leads to internal and public market comparisons', async ({ pa
   await page.getByRole('button', { name: 'Xem định danh I-ALIAS' }).click()
   const sheet = page.getByRole('dialog')
   await expect(sheet.getByText('Chưa xác nhận cùng sản phẩm')).toBeVisible()
+  const models = sheet.getByLabel('Mô hình AI')
+  await expect(models.locator('option[value="deepseek"]')).toHaveText('DeepSeek · Chưa cấu hình')
+  await expect(models.locator('option[value="qwen"]')).toHaveText('Qwen · Chưa cấu hình')
+  await expect(models.locator('option[value="qwen"]')).toBeDisabled()
   await expect(sheet.getByRole('button', { name: 'Đề xuất bằng AI' })).toBeDisabled()
   await expect(sheet.getByText('910-002255', { exact: false }).first()).toBeVisible()
   await sheet.getByRole('button', { name: 'Chứng từ gốc' }).click()
@@ -49,7 +84,7 @@ test('FPT identity leads to internal and public market comparisons', async ({ pa
 test('Vietnamese help and larger order cohorts are available from the demo', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('link', { name: 'Trợ giúp' }).click()
-  await expect(page.getByRole('heading', { name: 'Hướng dẫn trình diễn FDX' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Hướng dẫn trình diễn' })).toBeVisible()
   await page.getByRole('navigation', { name: 'Mục lục hướng dẫn' }).getByRole('link', { name: 'Giá nội bộ theo quy mô đơn' }).click()
   await expect(page).toHaveURL(/\/help#gia-noi-bo$/)
   await expect(page.getByText('116 dòng đơn mua nội bộ mô phỏng')).toBeAttached()

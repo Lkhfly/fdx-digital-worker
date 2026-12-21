@@ -1,7 +1,7 @@
 from sqlalchemy import select
 
 from fdx.adapters.sqlite import schema as s
-from fdx.adapters.sqlite.store import add, rows, row
+from fdx.adapters.sqlite.store import add, rows
 from fdx.application.audit import finding_for
 from fdx.application.cases import case_for, revision_for
 from fdx.domain.models import DomainError, not_found, stale
@@ -49,6 +49,24 @@ def simulate(cx, rules, revision, line_id, quantity):
                                  record["evidence_id"])}
 
 
+def review_evidence(finding):
+    result = finding["payload"]
+    sources = []
+    for evidence_id in result.get("supporting_evidence_ids", []):
+        sources.append(dict(id=evidence_id, label="Phụ lục bảo hành đã duyệt", kind="approved_warranty"))
+    if result["selected_evidence_id"]:
+        sources.append(dict(id=result["selected_evidence_id"], label=result["ref"],
+                            kind="ceiling" if result["status"] == "above_ceiling" else "reference"))
+    history = result["history_ref"]
+    if history and history["evidence_id"] != result["selected_evidence_id"]:
+        sources.append(dict(id=history["evidence_id"], label=history["ref"], kind="history"))
+    for reference in result["exclusions"]:
+        sources.append(dict(id=reference["evidence_id"], label=reference["ref"],
+                            kind="excluded", reason=reference["reason"]))
+    return dict(sources=sources, approved_warranty=result.get("approved_warranty"),
+                missing_warranty="missing_warranty" in result["reasons"])
+
+
 def decision(store, actor, finding_id, *, action, reason, outcome, version, correction=None):
     actor.require("buyer")
     with store.write() as cx:
@@ -69,7 +87,4 @@ def decision(store, actor, finding_id, *, action, reason, outcome, version, corr
                     actor_id=actor.id, finding_id=finding_id, action=action, reason=reason,
                     outcome=outcome, version=latest + 1, correction=correction)
         identifier = add(cx, s.decisions, **data)
-        if correction and not row(cx, s.corrections, workspace=actor.workspace, case_id=found["case_id"], cause=correction):
-            add(cx, s.corrections, workspace=actor.workspace, case_id=found["case_id"], cause=correction,
-                outcome=reason, is_seed=False)
         return dict(data, id=identifier)

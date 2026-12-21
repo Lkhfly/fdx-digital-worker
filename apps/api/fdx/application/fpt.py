@@ -16,14 +16,15 @@ from fdx.domain.identity import folded, identity_code, resolve
 from fdx.domain.market import PERIODS, price_gross, quarter, summarize
 from fdx.domain.models import Actor, DomainError, clean, decimal_text, fingerprint, not_found, stale, vnd
 from fdx.settings import ROOT
-from fixtures.fpt import CATALOGUE, FIELDS, MARKET, OBSERVED, ORDERS, UNITS
+from fixtures.fpt import CATALOGUE, CATEGORIES, FIELDS, MARKET, OBSERVED, ORDERS, UNITS
 
-DB_HEAD = "0002"
+DB_HEAD = "0003"
 POLICY_VERSION = "fpt-price-v2"
 SOURCE_DIR = ROOT / "fixtures" / "generated"
 UNIT_LABELS = {code: (label, area) for code, label, _region, area, _scope in UNITS}
 SCOPES = {code: (region, workspace) for code, _label, region, _area, workspace in UNITS}
 SAFE_RECORD = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,31}$")
+LOCAL_CODE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,63}$")
 NUMBERS = ("qty", "pack_size", "unit_price", "tax_pct", "warranty_months")
 
 
@@ -63,21 +64,33 @@ def products(cx):
     ]
 
 
+def mapping_key(item):
+    if item["kind"] != "internal" or not (code := item["payload"].get("local_item_code")):
+        return None
+    return item["workspace"], item["business_unit"], code.casefold()
+
+
 def snapshot(cx, actor, item, rules):
     allowed = group_workspaces(cx, actor)
     known = [p for p in products(cx) if row(cx, s.fpt_sources, id=p["evidence_id"])["workspace"] in allowed]
     confirmations = rows(cx, s.fpt_confirmations, observation_id=item["id"], workspace=item["workspace"])
     last = confirmations[-1] if confirmations else None
     selected = row(cx, s.fpt_products, id=last["product_id"]) if last else None
-    identity = resolve(rules, item["payload"], known, dict(last, product_key=selected["sku"]) if selected else None)
+    saved = None
+    if key := mapping_key(item):
+        saved = row(cx, s.fpt_item_mappings, workspace=key[0], business_unit=key[1], code_key=key[2])
+    mapped = next((p["id"] for p in known if saved and p["storage_id"] == saved["product_id"]), None)
+    identity = resolve(rules, item["payload"], known, dict(last, product_key=selected["sku"]) if selected else None,
+                       mapped_product=mapped)
     revision = last["version"] if last else 0
     return dict(id=item["id"], source_id=item["source_id"], kind=item["kind"], identity=asdict(identity),
-                review_version=revision, payload=item["payload"], trusted=item["trusted"],
+                review_version=revision, payload=item["payload"], trusted=item["trusted"], mapped_product=mapped,
                 audit=dict(last) if last else None)
 
 
 def catalogue_view(cx, actor):
     return [dict({key: value for key, value in product.items() if key != "storage_id"},
+                 category=product.get("category", CATEGORIES.get(product["id"], "Khác")),
                  default_quantity_band=product.get("default_quantity_band", "single"),
                  warranty_months=product.get("warranty_months", 36))
             for product in products(cx) if row(cx, s.fpt_sources, id=product["evidence_id"])["workspace"]
@@ -92,6 +105,9 @@ def entries(cx, actor, rules):
     catalogue = [p for p in products(cx) if row(cx, s.fpt_sources, id=p["evidence_id"])["workspace"] in allowed]
     decisions = {}
     storage = {p["storage_id"]: p["id"] for p in catalogue}
+    mappings = {(m["workspace"], m["business_unit"], m["code_key"]): storage[m["product_id"]]
+                for m in cx.execute(select(s.fpt_item_mappings).where(
+                    s.fpt_item_mappings.c.workspace.in_(allowed))).mappings() if m["product_id"] in storage}
     for choice in cx.execute(select(s.fpt_confirmations).where(s.fpt_confirmations.c.workspace.in_(allowed))
                              .order_by(s.fpt_confirmations.c.version)).mappings():
         if choice["product_id"] in storage:
@@ -99,10 +115,11 @@ def entries(cx, actor, rules):
     output = []
     for item in matches:
         reviewed = decisions.get(item["id"])
-        result = resolve(rules, item["payload"], catalogue, reviewed)
+        mapped = mappings.get(mapping_key(item))
+        result = resolve(rules, item["payload"], catalogue, reviewed, mapped_product=mapped)
         output.append(dict(id=item["id"], source_id=item["source_id"], kind=item["kind"],
                            identity=asdict(result), review_version=reviewed["version"] if reviewed else 0,
-                           trusted=item["trusted"], payload=item["payload"]))
+                           trusted=item["trusted"], payload=item["payload"], mapped_product=mapped))
     return output
 
 
@@ -113,7 +130,8 @@ def identity_view(cx, actor, rules, *, query="", status="", kind=""):
               for name in ("verified", "confirmed", "review", "conflict", "unknown")}
     selection = [
         r for r in all_items if (not status or r["identity"]["status"] == status) and (not kind or r["kind"] == kind)
-        and (not key or key in folded(rules, " ".join(str(r["payload"].get(k, "")) for k in ("name", "mpn", "record_key", "document", "business_unit", "region"))))
+        and (not key or key in folded(rules, " ".join(str(r["payload"].get(k) or "") for k in (
+            "name", "mpn", "record_key", "document", "business_unit", "region", "local_item_code"))))
     ]
     priority = {"review": 0, "conflict": 1, "unknown": 2, "confirmed": 3, "verified": 4}
     selection.sort(key=lambda r: priority[r["identity"]["status"]])
@@ -236,6 +254,8 @@ def import_prices(store, rules, actor, kind, filename, contents):
             date.fromisoformat(item["date"])
             if not SAFE_RECORD.fullmatch(item["record_key"]) or not item["name"] or not item["document"]:
                 raise ValueError("mã dòng, tên hoặc chứng từ")
+            if item["local_item_code"] and (kind != "internal" or not LOCAL_CODE.fullmatch(item["local_item_code"])):
+                raise ValueError("mã hàng nội bộ")
             if kind == "market":
                 date.fromisoformat(item["access_date"])
                 if not safe_source_url(item["source_url"]) or not item["source_label"] or item["price_type"] not in {"listed", "promotion"}:

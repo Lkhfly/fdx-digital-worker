@@ -71,8 +71,67 @@ Twenty-seven deterministic tests and frontend lint/type checks passed. The stand
 
 ### Single-directory distribution
 
+- PASS · The EC2 demo is online. Both paid identity cases passed on EC2. After fixing the web readiness route, both services started and were enabled at boot. The HTTPS link returned 401 before authentication, and an authenticated check verified Help, analyst sign-in, and the benchmark API.
+
 - PASS · FDX now bundles 40 reviewed Proterial files and the upstream license is among them. Setup registers five package paths inside `fdx-digital-worker`. Startup validates source hashes and import paths without a Git checkout. The sibling repository remains clean at the original commit.
 - PASS · A fresh copy with no sibling checkout, existing environment or credentials passed setup, 29 deterministic tests, four Chromium tests, eight Docker Harness tests with the simulated provider, and a production build. `make serve` opened Help, started an analyst session and loaded the K120 benchmark from the fresh database. The web dependency store is fixed inside FDX so the production command also starts without an interactive terminal.
 - The existing demo was restarted from the bundled setup. Its local data and live DeepSeek configuration remain available. The prior paid acceptance receipt still passes readiness checks. Cloud provisioning remains separate. [Single-folder deployment](docs/hosting.md)
 - Added a copy-paste AWS EC2 runbook for the consolidated project, including the VM setup, live DeepSeek check and two services that start on reboot. Shell syntax and the service and authentication examples were checked locally. AWS provisioning and cloud validation are pending. [AWS runbook](docs/deploy-aws.md)
 - Added a guided AWS installer to run those steps from one Mac command after the VM exists. It uploads only FDX source, gathers secrets on the VM, and verifies that the HTTPS endpoint requires a password before enabling it at boot. Shell syntax and mocked upload, credential reuse and access checks passed. The installer has yet to run against a provisioned EC2 instance.
+- Adapted the installer to support an existing Amazon Linux 2023 x86-64 EC2 instance via `ec2-user`, with architecture-specific Node verification and the AWS Docker package. The instance was reachable by SSH. It has approximately 1 GiB RAM and an 8 GiB root disk, so the installer adds swap if needed. Hosted startup and live inference remain to be verified on that instance.
+- Fixed the Amazon Linux Docker startup failure caused by `/opt/runner.py` inheriting private permissions from the installer's umask. The rebuilt EC2 image passed non-root runner file access and all eight simulated-provider SDK tests. The local application suite passed 29 tests. DeepSeek returned HTTP 401 for the key configured on EC2, while the Mac's key passed the read-only balance check. The EC2 installer can resume from the existing builds once the server key is updated.
+
+## Qwen Flash alongside DeepSeek
+
+- Added a provider selector to the Vietnamese product identity flow. DeepSeek is the default. The selected provider is part of the run identity and the evidence receipt. Both providers use the same Harness, tool gateway, and review rules.
+- Passed 31 deterministic tests, lint, type checking, a production build, and four Chromium tests. Tests cover provider selection, per-provider deduplication, and the Qwen Messages endpoint using a simulated response.
+- Passed all nine isolated Harness SDK tests on EC2 with simulated providers, including the two providers' product identity tool calls and evidence receipts.
+- Deployed on the existing EC2 demo. Verified HTTPS authentication, Vietnamese Help, analyst sign-in, the provider list, and the K120 benchmark. DeepSeek is available. Qwen is shown as unconfigured, and the app rejects Qwen requests before dispatch while it has no key.
+- Live Qwen validation requires the Singapore Model Studio key. [Sign-up and activation](docs/qwen-demo.md)
+
+## Qwen4 open-weight model
+
+- Selected `qwen4-35b-a3b` for the Qwen option in product identity through Model Studio Singapore. Updated the model and token prices in the sample configuration and setup guide. The published free quota is controlled through Model Studio.
+- Passed 31 application tests, lint, type checking, four browser tests against the production build, and nine isolated Harness tests. The Harness test exercises the Qwen4 model ID and identity evidence using a simulated provider.
+- Updated local and hosted settings. Verified the EC2 capability response and password-protected HTTPS link after restarting FDX. DeepSeek is available. Live Qwen4 awaits the Singapore Model Studio key.
+- Retried Qwen4 after the key was added. Alibaba returned `AccessDenied.Unpurchased` on the Harness request and on minimal synthetic requests sent through both Messages and Chat Completions. Live validation is blocked on Singapore Model Studio account activation or eligibility. The test failure prevented a demo restart.
+
+## Product selection in procurement analytics
+
+- Added a product selector to **Phân tích tập đoàn → Giá theo vùng**. The existing Laptop A sample retains its net-price benchmark. Choosing an FPT catalogue product reuses the internal purchase benchmark with periods, order-size bands, and source documents.
+- Passed 31 application tests, lint, type checking, the production build, and four browser tests. The procurement browser test switches products, opens a source order, and checks the recalculated medians after changing the order size and quarter.
+- Deployed the selector and updated Vietnamese Help to the EC2 demo. Verified the authenticated HTTPS page, the Laptop A and K120 benchmarks, and source document access.
+
+## Workspace navigation and improvement walkthrough
+
+- Added a shared workspace switch to both dashboards. The current demo role carries between pages, with an explicit buyer shortcut on the quote and improvement screens.
+- Added a warranty example and next steps to **Cải tiến**, and clarified the distinction between checking prepared answers and running DeepSeek against both instruction versions.
+- Passed 31 application tests, lint, type checking, a production build, and four browser tests. The buyer workflow checks the offline result and switches workspaces and roles at a 390-pixel viewport.
+- Deployed to EC2 and verified both navigation links, the Vietnamese Help page, and the buyer improvement data through HTTPS.
+
+## Evidence discovery and feedback walkthrough
+
+- Added a separate synthetic quote for finding approved warranty evidence, checking a genuinely missing warranty, rejecting a mismatched reference, and explaining a contract ceiling.
+- Connected evidence lookup and buyer-confirmed feedback to **Cải tiến**, with links back to the original quote line and the approved appendix.
+- Passed 31 application tests, lint, type checking, a production build, and five browser tests. The new browser test checks all four source outcomes and follows an L4 correction into the draft and offline replay, then opens the original quote line.
+- Deployed to EC2 and verified the authenticated procurement and Help pages, sample download, new evidence endpoint, and improvement API over HTTPS.
+
+## Cải tiến · Review actual outputs
+
+- Replaced the sample-feedback and prompt-replay workflow with evidence reviews for real application outputs from demo quotes and FPT product identity. Each review shows the source data, the output, a rule-based diagnosis, an actionable next step, and any applicable buyer decision or analyst confirmation.
+- Added an opt-in DeepSeek assessment for approved demo inputs. It shows the outgoing data and returns an advisory judgment, suggested action, and validated source references. Historic decisions and stored skill records are preserved.
+- Passed 31 application tests, five browser tests, lint, type checking, and production build. Checked quote arithmetic and warranty evidence, catalogue shortlist noise even after analyst confirmation, cross-workspace access, missing evidence, feedback scoping, stale inputs, and grounded AI output using a simulated provider.
+- Deployed to EC2 and verified the new review list, source-linked I-ALIAS assessment, and exact model-input preview over HTTPS. The old prompt controls return 404.
+- Ran one real DeepSeek review of the L4 warranty result in an isolated synthetic database. The worker accepted the structured result and its source references. Reported model cost was USD 0.0003765.
+
+## FPT product master
+
+- Added a canonical catalogue view, analyst-reviewed Excel/CSV additions, and evidence-linked subsidiary item mappings reused by purchase identity and benchmarks. Added two synthetic workbooks to demonstrate adding a product and reusing a local code.
+- Branded both workspaces as Price Intelligence Digital Worker for FPT Corporation and credited FPT Digital below the name. Added the FPT logo to the navigation and browser tab.
+- Passed 33 Python tests, six Chromium tests, lint, type checking, and the production build. The browser tests approved the sample hub, linked its first PO, and checked that the second PO reused the approved subsidiary item code.
+- Deployed to EC2. Verified the password prompt, both branded workspaces, the logo, the six existing catalogue entries, historical purchase links, both Excel downloads, and Cải tiến over HTTPS.
+
+## AI architecture guide
+
+- Documented identity resolution, product master maintenance, price comparisons, the three AI workflows, the isolated Harness and Proterial tool path, provider verification, and design trade-offs. [AI architecture guide](docs/ai-architecture.md)
+- Checked the guide's relative links and reran the 33 Python tests. The guide references the recorded live-provider tests.

@@ -120,3 +120,14 @@ fpt_confirmations = table("fpt_confirmations", field("observation_id", ForeignKe
                           field("product_id", ForeignKey("fpt_products.id")), field("version", Integer),
                           field("actor_id", ForeignKey("actors.id")), field("source_id", ForeignKey("fpt_sources.id")),
                           field("reason", Text), field("part_number"), unique=("observation_id", "version"))
+fpt_master_drafts = table("fpt_master_drafts", field("digest"), field("payload", JSON), field("locator"),
+                          field("created_by", ForeignKey("actors.id")), field("state"),
+                          field("decided_by", ForeignKey("actors.id"), nullable=True),
+                          field("decided_at", nullable=True),
+                          field("product_id", ForeignKey("fpt_products.id"), nullable=True),
+                          unique=("workspace", "digest"))
+fpt_item_mappings = table("fpt_item_mappings", field("business_unit"), field("code_key"), field("local_code"),
+                           field("product_id", ForeignKey("fpt_products.id")),
+                           field("source_id", ForeignKey("fpt_sources.id")),
+                           field("approved_by", ForeignKey("actors.id")), field("reason", Text),
+                           unique=("workspace", "business_unit", "code_key"))

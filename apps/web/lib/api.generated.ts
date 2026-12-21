@@ -380,6 +380,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/findings/{finding_id}/review-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Finding Evidence */
+        get: operations["finding_evidence_api_findings__finding_id__review_evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/findings/{finding_id}/investigate": {
         parameters: {
             query?: never;
@@ -397,15 +414,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/skills": {
+    "/api/improvement/{workflow}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Dashboard */
-        get: operations["dashboard_api_skills_get"];
+        /** List Reviews */
+        get: operations["list_reviews_api_improvement__workflow__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -414,24 +431,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/skills/proposals": {
+    "/api/improvement/{workflow}/{identifier}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Review Detail */
+        get: operations["review_detail_api_improvement__workflow___identifier__get"];
         put?: never;
-        /** New Proposal */
-        post: operations["new_proposal_api_skills_proposals_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/skills/{skill_id}/replay": {
+    "/api/improvement/{workflow}/{identifier}/assess": {
         parameters: {
             query?: never;
             header?: never;
@@ -440,25 +457,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Replay */
-        post: operations["replay_api_skills__skill_id__replay_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/skills/{skill_id}/decision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Release */
-        post: operations["release_api_skills__skill_id__decision_post"];
+        /** Assess */
+        post: operations["assess_api_improvement__workflow___identifier__assess_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -527,6 +527,108 @@ export interface paths {
         put?: never;
         /** Confirm */
         post: operations["confirm_api_fpt_observations__identifier__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fpt/observations/{identifier}/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Map Item */
+        post: operations["map_item_api_fpt_observations__identifier__mapping_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fpt/master": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Master */
+        get: operations["master_api_fpt_master_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fpt/master/samples/{kind}/{extension}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Master Sample */
+        get: operations["master_sample_api_fpt_master_samples__kind___extension__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fpt/master/{sku}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Master Item */
+        get: operations["master_item_api_fpt_master__sku__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fpt/master/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Master */
+        post: operations["import_master_api_fpt_master_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fpt/master/drafts/{identifier}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Master */
+        post: operations["decide_master_api_fpt_master_drafts__identifier__decision_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -622,6 +724,65 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AiReview */
+        AiReview: {
+            /** Enabled */
+            enabled: boolean;
+            /** Blocker */
+            blocker: string | null;
+            /** Model */
+            model: string | null;
+            /** Budget Usd */
+            budget_usd: string;
+            /** Input */
+            input: {
+                [key: string]: unknown;
+            } | null;
+            run: components["schemas"]["AssessmentRun"] | null;
+        };
+        /** AssessInput */
+        AssessInput: {
+            /**
+             * Consent
+             * @constant
+             */
+            consent: true;
+            /**
+             * Retry
+             * @default false
+             */
+            retry: boolean;
+        };
+        /** Assessment */
+        Assessment: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "improve" | "more_evidence" | "consistent";
+            /** Title */
+            title: string;
+            /** Reason */
+            reason: string;
+            /** Next Step */
+            next_step: string;
+        };
+        /** AssessmentRun */
+        AssessmentRun: {
+            /** Id */
+            id: string;
+            /** Status */
+            status: string;
+            /** Model */
+            model: string;
+            /** Can Cancel */
+            can_cancel: boolean;
+            result: components["schemas"]["ModelAssessment"] | null;
+            /** Error */
+            error: string | null;
+            /** Cost Usd */
+            cost_usd: string | null;
+        };
         /** AuditInput */
         AuditInput: {
             /**
@@ -658,6 +819,14 @@ export interface components {
             /** Expected Head */
             expected_head: string;
         };
+        /** Body_import_master_api_fpt_master_import_post */
+        Body_import_master_api_fpt_master_import_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_import_prices_api_fpt_imports__kind__post */
         Body_import_prices_api_fpt_imports__kind__post: {
             /**
@@ -690,6 +859,8 @@ export interface components {
             build_verification: {
                 [key: string]: string;
             };
+            /** Identity Providers */
+            identity_providers: components["schemas"]["ModelOption"][];
         };
         /** CaseView */
         CaseView: {
@@ -748,6 +919,23 @@ export interface components {
             /** Correction */
             correction?: ("warranty_already_provided" | "terms_conflict" | "reference_ineligible") | null;
         };
+        /** Detail */
+        Detail: {
+            item: components["schemas"]["Item"];
+            /** Input */
+            input: components["schemas"]["Fact"][];
+            /** Output */
+            output: components["schemas"]["Fact"][];
+            /** Reasons */
+            reasons: string[];
+            prior: components["schemas"]["Prior"] | null;
+            /** Sources */
+            sources: components["schemas"]["Source"][];
+            /** Feedback */
+            feedback: components["schemas"]["Feedback"][];
+            quote: components["schemas"]["QuoteLink"] | null;
+            ai: components["schemas"]["AiReview"];
+        };
         /** Evidence */
         Evidence: {
             /** Id */
@@ -768,6 +956,24 @@ export interface components {
             };
             /** Hash */
             hash: string;
+        };
+        /** Fact */
+        Fact: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /** Feedback */
+        Feedback: {
+            /** At */
+            at: string;
+            /** Outcome */
+            outcome: string;
+            /** Code */
+            code: string | null;
+            /** Note */
+            note: string;
         };
         /** Finding */
         Finding: {
@@ -860,6 +1066,12 @@ export interface components {
              * @default false
              */
             rerun: boolean;
+            /**
+             * Provider
+             * @default deepseek
+             * @enum {string}
+             */
+            provider: "deepseek" | "qwen";
         };
         /** InvestigationInput */
         InvestigationInput: {
@@ -874,6 +1086,64 @@ export interface components {
              * @default false
              */
             rerun: boolean;
+        };
+        /** Item */
+        Item: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Origin */
+            origin: string;
+            /** Result */
+            result: string;
+            review: components["schemas"]["Assessment"];
+            /** Has Ai */
+            has_ai: boolean;
+        };
+        /** MappingInput */
+        MappingInput: {
+            /** Product Id */
+            product_id: string;
+            /** Reason */
+            reason: string;
+            /** Version */
+            version: number;
+        };
+        /** MasterDecision */
+        MasterDecision: {
+            /** Approve */
+            approve: boolean;
+        };
+        /** ModelAssessment */
+        ModelAssessment: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "supported" | "concern" | "incomplete";
+            /** Finding */
+            finding: string;
+            /** Next Step */
+            next_step: string;
+            /** Evidence */
+            evidence: string[];
+        };
+        /** ModelOption */
+        ModelOption: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "deepseek" | "qwen";
+            /** Label */
+            label: string;
+            /** Model */
+            model: string | null;
+            /** Available */
+            available: boolean;
         };
         /** Preview */
         Preview: {
@@ -915,14 +1185,31 @@ export interface components {
             /** Issues */
             issues: string[];
         };
-        /** ProposalInput */
-        ProposalInput: {
-            /**
-             * Mode
-             * @default manual
-             * @enum {string}
-             */
-            mode: "manual" | "live";
+        /** Prior */
+        Prior: {
+            /** Action */
+            action: string;
+            /** Model */
+            model: string | null;
+            /** Provider */
+            provider: string;
+            /** At */
+            at: string;
+            /** Value */
+            value: string | null;
+            /** Evidence Ids */
+            evidence_ids: string[];
+        };
+        /** QuoteLink */
+        QuoteLink: {
+            /** Case Id */
+            case_id: string;
+            /** Revision Id */
+            revision_id: string;
+            /** Line */
+            line: string;
+            /** Historical */
+            historical: boolean;
         };
         /** RefView */
         RefView: {
@@ -944,21 +1231,6 @@ export interface components {
             valid_to?: string | null;
             /** Reason */
             reason?: string | null;
-        };
-        /** ReplayInput */
-        ReplayInput: {
-            /**
-             * Mode
-             * @default offline
-             * @enum {string}
-             */
-            mode: "offline" | "live";
-            /**
-             * Repetitions
-             * @default 1
-             * @enum {integer}
-             */
-            repetitions: 1 | 3;
         };
         /** RevisionView */
         RevisionView: {
@@ -1021,6 +1293,8 @@ export interface components {
              * @default []
              */
             events: components["schemas"]["RunEvent"][];
+            /** Provider */
+            provider?: ("deepseek" | "qwen") | null;
         };
         /** SessionView */
         SessionView: {
@@ -1058,15 +1332,25 @@ export interface components {
             scenario_qty: number;
             result: components["schemas"]["Finding"];
         };
-        /** SkillDecision */
-        SkillDecision: {
-            /**
-             * Action
-             * @enum {string}
-             */
-            action: "approve" | "reject" | "rollback";
+        /** Source */
+        Source: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Document */
+            document: string;
+            /** Kind */
+            kind: string;
+            /** Facts */
+            facts: components["schemas"]["Fact"][];
             /** Reason */
-            reason: string;
+            reason?: string | null;
+            /**
+             * Conflicts
+             * @default []
+             */
+            conflicts: string[];
         };
         /** Summary */
         Summary: {
@@ -1806,6 +2090,37 @@ export interface operations {
             };
         };
     };
+    finding_evidence_api_findings__finding_id__review_evidence_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     investigate_api_findings__finding_id__investigate_post: {
         parameters: {
             query?: never;
@@ -1841,11 +2156,13 @@ export interface operations {
             };
         };
     };
-    dashboard_api_skills_get: {
+    list_reviews_api_improvement__workflow__get: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                workflow: "quote" | "identity";
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1856,31 +2173,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    new_proposal_api_skills_proposals_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProposalInput"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Item"][];
                 };
             };
             /** @description Validation Error */
@@ -1894,18 +2187,51 @@ export interface operations {
             };
         };
     };
-    replay_api_skills__skill_id__replay_post: {
+    review_detail_api_improvement__workflow___identifier__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                skill_id: string;
+                workflow: "quote" | "identity";
+                identifier: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Detail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assess_api_improvement__workflow___identifier__assess_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow: "quote" | "identity";
+                identifier: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReplayInput"];
+                "application/json": components["schemas"]["AssessInput"];
             };
         };
         responses: {
@@ -1915,42 +2241,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    release_api_skills__skill_id__decision_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                skill_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SkillDecision"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["IdResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2078,6 +2369,192 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    map_item_api_fpt_observations__identifier__mapping_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identifier: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    master_api_fpt_master_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    master_sample_api_fpt_master_samples__kind___extension__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "master" | "orders";
+                extension: "xlsx" | "csv";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    master_item_api_fpt_master__sku__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sku: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_master_api_fpt_master_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_master_api_fpt_master_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_master_api_fpt_master_drafts__identifier__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identifier: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MasterDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

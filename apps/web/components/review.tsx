@@ -5,7 +5,11 @@ import { ArrowLeftRight, ChartColumnIncreasing, Check, FileSpreadsheet, GitCompa
 import type { Benchmarks, Capabilities, Case, Cluster, Comparison, Difference } from '../lib/api'
 import { api } from '../lib/api'
 import { currency, day, percent, reason, terms } from '../lib/format'
-import { EvidenceLink, FileButton, Notice } from './shared'
+import type { Benchmark, FptSource, Identities, Product, QuantityBand } from '../lib/fpt'
+import { FptPrices, PriceFilters } from './fpt-prices'
+import { PublicSource } from './fpt-review'
+import { WORKER_NAME } from './product-brand'
+import { EvidenceLink, FileButton, Notice, Sheet } from './shared'
 
 export function Suppliers({ selectedCase, data, onFile, onSample, onSource, buyer, busy }: {
   selectedCase: Case | null; data: Comparison | null; onFile: (file: File) => void
@@ -56,45 +60,87 @@ export function Differences({ data, onSource }: { data: Difference | null; onSou
   </section>
 }
 
+const laptop = { id: 'LAP-A', name: 'Máy tính xách tay A', mpn: 'LAP-A' }
+
 export function Insights({ analyst }: { analyst: boolean }) {
   const [mode, setMode] = useState<'benchmarks'|'clusters'>(analyst ? 'benchmarks' : 'clusters')
   const [benchmark, setBenchmark] = useState<Benchmarks | null>(null)
   const [clusters, setClusters] = useState<Cluster[] | null>(null)
+  const [products, setProducts] = useState<Product[]>([])
+  const [product, setProduct] = useState(laptop.id)
+  const [period, setPeriod] = useState('2026-Q4')
+  const [quantityBand, setQuantityBand] = useState<QuantityBand>('single')
+  const [regional, setRegional] = useState<Benchmark | null>(null)
+  const [source, setSource] = useState<FptSource | null>(null)
   const [error, setError] = useState('')
+  const isLaptop = product === laptop.id
+  const current = regional?.product_id === product && regional.period === period &&
+    regional.quantity_band === quantityBand ? regional : null
   useEffect(() => {
     let live = true
-    if (analyst) api.get<Benchmarks>('/benchmarks').then(data => { if (live) setBenchmark(data) })
-      .catch(e => { if (live) setError(e.message) })
+    if (analyst) {
+      api.get<Benchmarks>('/benchmarks').then(data => { if (live) setBenchmark(data) })
+        .catch(e => { if (live) setError(e.message) })
+      api.get<Identities>('/fpt/identities').then(data => { if (live) setProducts(data.products) })
+        .catch(e => { if (live) setError(e.message) })
+    }
     api.get<Cluster[]>('/request-clusters').then(data => { if (live) setClusters(data) })
       .catch(e => { if (live) setError(e.message) })
     return () => { live = false }
   }, [analyst])
+  useEffect(() => {
+    if (!analyst || isLaptop || mode !== 'benchmarks') return
+    let live = true
+    const query = new URLSearchParams({ product, period, quantity_band: quantityBand })
+    api.get<Benchmark>('/fpt/benchmarks?' + query)
+      .then(data => { if (live) setRegional(data) })
+      .catch(e => { if (live) setError(e.message) })
+    return () => { live = false }
+  }, [analyst, isLaptop, mode, product, period, quantityBand])
+
+  const filters = {
+    product, period, quantityBand,
+    onProduct: (id: string) => {
+      setError('')
+      setProduct(id)
+      setQuantityBand(products.find(item => item.id === id)?.default_quantity_band || 'single')
+    },
+    onPeriod: (value: string) => { setError(''); setPeriod(value) },
+    onQuantityBand: (value: QuantityBand) => { setError(''); setQuantityBand(value) },
+  }
   return <div className="stack"><div className="page-head"><div><span className="eyebrow">Dữ liệu mua sắm</span><h1>Phân tích tập đoàn</h1><p>Đối chiếu vùng và rà soát đề nghị mua</p></div></div>
     <div className="segmented"><button aria-pressed={mode === 'benchmarks'} onClick={() => setMode('benchmarks')}><ChartColumnIncreasing size={17} />Giá theo vùng</button>
       <button aria-pressed={mode === 'clusters'} onClick={() => setMode('clusters')}><GitCompareArrows size={17} />Đề nghị liên quan</button></div>
     {error && <div className="error-bar" role="alert">{error}</div>}
-    {mode === 'benchmarks' ? !analyst ? <Notice title="Giá theo vùng dành cho chuyên viên phân tích">Chọn phiên mô phỏng của chuyên viên phân tích để xem các giá trị tổng hợp được cấp quyền.</Notice> :
-      benchmark ? <><div className="kpi-grid">{benchmark.areas.map(area => <article className="metric opportunity" key={area.region}><div><ChartColumnIncreasing size={20} /><h2>{area.region === 'HN' ? 'Hà Nội' : 'TP. Hồ Chí Minh'}</h2></div>
+    {mode === 'benchmarks' ? !analyst ? <Notice title="Giá theo vùng dành cho chuyên viên phân tích">Chọn phiên mô phỏng của chuyên viên phân tích để xem các giá trị tổng hợp được cấp quyền.</Notice> : <>
+      <PriceFilters {...filters} products={[laptop, ...products]} data={regional} fixedTerms={isLaptop} />
+      {isLaptop ? benchmark ? <><div className="fpt-basis"><span>Mẫu mua sắm · Quý III/2026 · 50 chiếc/đơn · Giá chưa VAT</span></div>
+      <div className="kpi-grid">{benchmark.areas.map(area => <article className="metric opportunity" key={area.region}><div><ChartColumnIncreasing size={20} /><h2>{area.region === 'HN' ? 'Hà Nội' : 'TP. Hồ Chí Minh'}</h2></div>
         <strong>{currency(area.median_vnd)}</strong><small>Trung vị mỗi {area.unit} · {area.count} đơn · Quý III/2026</small></article>)}
         <article className="metric review"><div><ArrowLeftRight size={20} /><h2>Chênh lệch giữa vùng</h2></div><strong>{currency(benchmark.difference_vnd)}</strong>
           <small>{percent(benchmark.difference_pct)} so với Hà Nội · LAP-A</small></article></div>
         <section className="panel inset"><h2>Điều kiện so sánh</h2><p>Cùng quy cách, bảo hành và chi phí giao hàng tương đương. Tối thiểu {benchmark.minimum} đơn khác nhau mỗi vùng.</p>
           {Object.entries(benchmark.exclusions).length ? <ul>{Object.entries(benchmark.exclusions).map(([key, count]) => <li key={key}>{reason(key)} · {count}</li>)}</ul>
             : <p className="subtle">Không có đơn cần loại trong tập được phép.</p>}<p>Hỏi bộ phận mua sắm về khoản chênh lệch giữa hai vùng.</p></section></>
-        : <Notice title={error ? 'Chưa có dữ liệu vùng' : 'Đang tải số liệu vùng'} /> :
+        : <Notice title={error ? 'Chưa có dữ liệu vùng' : 'Đang tải số liệu vùng'} />
+      : error && !current ? <Notice title="Chưa có dữ liệu vùng" />
+      : <FptPrices {...filters} products={products} data={current} market={false} embedded analyst busy={!current}
+          onSource={id => api.get<FptSource>('/fpt/sources/' + id).then(setSource).catch(e => setError(e.message))} />}
+      </> :
       clusters?.length ? clusters.map(cluster => <section key={cluster.items[0].request_id} className="panel">
         <div className="section-head"><div><h2>{cluster.sku} · {cluster.supplier}</h2><p>{cluster.quantity} chiếc trong khoảng {cluster.window_days} ngày</p></div><span className="soft-label">Cần xác nhận gộp</span></div>
         {cluster.items.map(item => <div className="excluded-row" key={item.request_id}><FileSpreadsheet size={18} /><div><strong>{item.source}</strong>
           <small>{day(item.as_of)} · {item.qty} chiếc · {currency(item.unit_vnd)} / chiếc</small></div></div>)}
         <p className="table-foot">Xác minh hợp đồng cho phép gộp trước khi cân nhắc bậc {cluster.minimum} chiếc.</p>
       </section>) : <Notice title={clusters ? 'Chưa thấy đề nghị liên quan' : 'Đang kiểm tra đề nghị'} />}
+    {source && <Sheet title="Bằng chứng nguồn" onClose={() => setSource(null)}><PublicSource source={source} /></Sheet>}
   </div>
 }
 
 export function SystemStatus({ cap }: { cap: Capabilities | null }) {
   const gateLabels: Record<string, string> = {
     standalone: 'Chạy độc lập', reuse: 'Tái sử dụng Proterial', business: 'Nghiệp vụ mua sắm',
-    live_dsh: 'Điều tra trực tiếp', learning: 'Kiểm định cải tiến', usability: 'Trải nghiệm tiếng Việt',
+    live_dsh: 'Điều tra trực tiếp', improvement: 'Đánh giá kết quả FDX', usability: 'Trải nghiệm tiếng Việt',
   }
   const checks = [
     ['Kho dữ liệu', cap?.db_ready ? 'SQLite sẵn sàng' : 'Kho dữ liệu chưa sẵn sàng', !!cap?.db_ready],
@@ -103,7 +149,7 @@ export function SystemStatus({ cap }: { cap: Capabilities | null }) {
     ['DeepSeek Harness', cap?.dsh_state === 'verified' ? 'Đã kiểm chứng nhà cung cấp'
       : cap?.dsh_state === 'configured' ? 'Đã cấu hình · Chờ kiểm chứng' : 'Chưa sẵn sàng', cap?.dsh_state === 'verified'],
   ] as const
-  return <div className="stack"><div className="page-head"><div><span className="eyebrow">FDX Digital Worker</span><h1>Trạng thái hệ thống</h1><p>Dữ liệu và kết nối của phiên trình diễn</p></div></div>
+  return <div className="stack"><div className="page-head"><div><span className="eyebrow">{WORKER_NAME}</span><h1>Trạng thái hệ thống</h1><p>Dữ liệu và kết nối của phiên trình diễn</p></div></div>
     <section className="panel">{checks.map(([label, value, ok]) => <div className="system-row" key={label}><span className={'feature-icon' + (ok ? '' : ' inactive')}>{ok ? <Check size={18} /> : <Shield size={18} />}</span>
       <div><strong>{label}</strong><p>{value}</p></div></div>)}
       <div className="system-meta">{cap?.dat_commit && <p>Phiên bản nguồn <code>{cap.dat_commit.slice(0, 12)}</code></p>}

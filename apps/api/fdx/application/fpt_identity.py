@@ -14,6 +14,7 @@ from fdx.application.jobs import enqueue
 from fdx.domain.models import DomainError, fingerprint
 from fdx.ports.harness import HarnessFailure
 from fdx.ports.tools import CapabilityDenied, IDENTITY_SCOPE, IDENTITY_TOOLS, LINE_PATTERN, ToolResult
+from fdx.settings import IDENTITY_PROVIDER_LABELS, IdentityProvider
 
 HUB = "fpt-identity-hub"
 JSON_CODE_BLOCK = re.compile(r"```(?:json)?[ \t]*\r?\n(?P<body>.*?)\r?\n```", re.DOTALL | re.IGNORECASE)
@@ -43,12 +44,14 @@ def hub(cx, workspace):
     return row(cx, s.revisions, id=anchor, workspace=workspace)
 
 
-def queue_identity(store, actor, settings, rules, identifier, rerun=False):
+def queue_identity(store, actor, settings, rules, identifier, rerun=False, *, provider: IdentityProvider = "deepseek"):
     actor.require("analyst")
+    selected = settings.for_identity(provider)
+    label = IDENTITY_PROVIDER_LABELS[provider]
     with store.write() as cx:
         record = observation_for(cx, actor, identifier)
-        if settings.live_blockers():
-            raise DomainError("DSH chưa sẵn sàng. Xem đề xuất của danh mục và căn cứ nhận diện trong hồ sơ.",
+        if selected.live_blockers():
+            raise DomainError(f"{label} chưa sẵn sàng. Kiểm tra cấu hình hoặc chọn mô hình khác.",
                               503, code="dsh_unavailable")
         if not record["trusted"]:
             raise DomainError("Lượt AI yêu cầu quan sát mô phỏng hoặc nguồn công khai đã xác minh.", 403)
@@ -56,8 +59,9 @@ def queue_identity(store, actor, settings, rules, identifier, rerun=False):
         data = store_snapshot(cx, rules, actor, record)
         anchor = hub(cx, actor.workspace)
         return enqueue(cx, anchor, actor, "identity_dsh",
-                       uid() if rerun else fingerprint([identifier, key, data["identity_version"]]),
-                       dict(data, instructions=content), "DeepSeek Harness · nhận diện sản phẩm", skill_hash=key)
+                       uid() if rerun else fingerprint([identifier, key, data["identity_version"], provider, selected.model]),
+                       dict(data, instructions=content, provider=provider, model=selected.model),
+                       f"{label} · nhận diện sản phẩm", skill_hash=key)
 
 
 def store_snapshot(cx, rules, actor, record):
@@ -135,13 +139,19 @@ def validate_identity(raw, record_facts, candidate_facts, calls):
 
 
 class FptInvestigator:
-    def __init__(self, store, rules, gateway, harness_factory, model):
+    def __init__(self, store, rules, gateway, harness_factory, settings):
         self.store, self.rules, self.gateway = store, rules, gateway
-        self.harness_factory, self.model = harness_factory, model
+        self.harness_factory, self.settings = harness_factory, settings
 
     async def __call__(self, run):
         config = run["data"]
         line_id = config["line_id"]
+        provider = config.get("provider", "deepseek")
+        if provider not in IDENTITY_PROVIDER_LABELS:
+            raise HarnessFailure("provider_not_configured")
+        selected = self.settings.for_identity(provider)
+        if config.get("model", selected.model) != selected.model:
+            raise HarnessFailure("identity_model_changed")
         with self.store.read() as cx:
             try:
                 record_facts = identity_facts(cx, self.rules, run, "get_product_record", line_id)
@@ -156,8 +166,8 @@ class FptInvestigator:
             "and evidence_ids (opaque source UUIDs returned by the tools)."
         )
         try:
-            receipt = await self.harness_factory().run(
-                session=run["session_id"], model=self.model, system=config["instructions"], task=task,
+            receipt = await self.harness_factory(selected).run(
+                session=run["session_id"], model=selected.model, system=config["instructions"], task=task,
                 tools=list(IDENTITY_TOOLS), line_id=line_id, lookup_token=token,
             )
         finally:
@@ -172,7 +182,7 @@ class FptInvestigator:
         result = validate_identity(receipt.final, record_facts, candidate_facts, receipt.calls)
         proof = dict(run_id=run["id"], kind="fpt_identity", session=receipt.session, requests=receipt.requests,
                      tool_calls=receipt.calls, final_citations=result["evidence_ids"], result=result,
-                     validation="passed", source=receipt.source, at=now())
+                     validation="passed", source=receipt.source, provider=provider, model=selected.model, at=now())
 
         def save(cx):
             try:
@@ -182,5 +192,6 @@ class FptInvestigator:
             path = persist_receipt(receipt.session, proof)
             cx.execute(s.runs.update().where(s.runs.c.id == run["id"]).values(
                 data={"observation_id": config["observation_id"], "result": result, "verified": True,
+                      "provider": provider, "model": selected.model,
                       "receipt": path.name}, cost_usd=receipt.cost_usd))
-        return save, {"validation": "passed", "evidence_ids": result["evidence_ids"]}
+        return save, {"validation": "passed", "evidence_ids": result["evidence_ids"], "provider": provider}

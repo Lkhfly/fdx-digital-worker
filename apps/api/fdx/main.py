@@ -11,9 +11,9 @@ from fdx.adapters.sqlite.store import rows, uid
 from fdx.bootstrap import compose
 from fdx.application.fpt import DB_HEAD
 from fdx.domain.models import DomainError
-from fdx.routes import auth, cases, fpt, runs, skills
-from fdx.routes.models import Capabilities
-from fdx.settings import ROOT, Settings
+from fdx.routes import auth, cases, fpt, improvement, runs
+from fdx.routes.models import Capabilities, ModelOption
+from fdx.settings import IDENTITY_PROVIDER_LABELS, ROOT, Settings
 
 
 def gateway_app():
@@ -32,7 +32,7 @@ def create_app(settings: Settings | None = None, *, verify=True):
     app.include_router(auth.router)
     app.include_router(cases.router)
     app.include_router(runs.router)
-    app.include_router(skills.router)
+    app.include_router(improvement.router)
     app.include_router(fpt.router)
 
     def error(request, message, status, code, details=None):
@@ -82,15 +82,21 @@ def create_app(settings: Settings | None = None, *, verify=True):
         except OperationalError:
             ready, recent = False, []
         at = next((item["created_at"] for item in reversed(recent)
-                   if item["status"] == "completed" and item["data"].get("verified")), None)
+                   if item["status"] == "completed" and item["data"].get("verified")
+                   and item["data"].get("provider", "deepseek") == "deepseek"), None)
         blockers = service.settings.live_blockers()
+        identity_providers = []
+        for provider, label in IDENTITY_PROVIDER_LABELS.items():
+            selected = service.settings.for_identity(provider)
+            identity_providers.append(ModelOption(id=provider, label=label, model=selected.model or None,
+                                                   available=not selected.live_blockers()))
         proof = ROOT / "contracts" / "build-verification.json"
         verification = json.loads(proof.read_text(encoding="utf-8")) if proof.is_file() else {}
         return Capabilities(db_ready=ready, synthetic=service.settings.synthetic, dat_commit=service.commit,
                             pricing_adapter="Dat price_history · Dat build_table", tool_executor="Dat ToolExecutor",
                             dsh_state="verified" if at else "unavailable" if blockers else "configured",
                             model=service.settings.model or None, last_verified_at=at, blockers=blockers,
-                            build_verification=verification)
+                            build_verification=verification, identity_providers=identity_providers)
 
     @app.get("/health", response_model=Capabilities)
     @app.get("/api/capabilities", response_model=Capabilities)

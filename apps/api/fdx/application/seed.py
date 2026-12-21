@@ -4,7 +4,6 @@ from alembic.config import Config
 from fdx.adapters.sqlite import schema as s
 from fdx.adapters.sqlite.store import Store, add, row
 from fdx.settings import ROOT, Settings
-from fdx.application.learning import seed_learning
 from fdx.application.fpt import seed_fpt
 from fixtures.generate import CATALOGUE, PEER_ORDERS, REFERENCES, REQUESTS
 
@@ -55,7 +54,6 @@ def seed(store: Store):
             ws = workspaces["W1"]
             if not row(cx, s.requests, id=request["request_id"], workspace=ws):
                 add(cx, s.requests, id=request["request_id"], workspace=ws, payload=request)
-        seed_learning(cx, workspaces["W1"])
         seed_fpt(cx, workspaces)
 
 

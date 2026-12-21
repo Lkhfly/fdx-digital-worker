@@ -36,12 +36,14 @@ class Identity:
 MATERIAL = ("color", "connection", "pack_size")
 
 
-def resolve(rules, observed, catalogue, confirmation=None) -> Identity:
+def resolve(rules, observed, catalogue, confirmation=None, *, mapped_product=None) -> Identity:
     fields = ("brand", "model", "mpn", *MATERIAL)
     supplied = {key: known_value(rules, key, str(observed.get(key) or "")) for key in fields}
     label = folded(rules, observed.get("name", ""))
     tokens = set(TOKEN.findall(label))
     choices, verified, exact_conflicts = [], [], []
+    mapped = None
+    named_models = {identity_code(rules, p["model"]) for p in catalogue} & tokens if mapped_product else set()
     possible_aliases = [
         {"name": alias, "model": product["model"], "id": product["id"]}
         for product in catalogue for alias in product["aliases"]
@@ -55,19 +57,26 @@ def resolve(rules, observed, catalogue, confirmation=None) -> Identity:
         exact_alias = label in aliases
         overlap = max((len(set(TOKEN.findall(alias)) & tokens) for alias in aliases), default=0)
         in_text = expected["model"] in tokens
-        if not (exact_part or known_model or exact_alias or in_text or overlap >= 2):
+        is_mapped = product["id"] == mapped_product
+        if not (exact_part or known_model or exact_alias or in_text or overlap >= 2 or is_mapped):
             continue
         conflicts = tuple(key for key in fields if supplied[key] and supplied[key] != expected[key])
         supporting = tuple(key for key in fields if supplied[key] and supplied[key] == expected[key])
         score = ((60 if exact_part else 0) + (20 if known_model else 0) + (15 if exact_alias else 0)
                  + (6 if in_text else 0) + min(overlap, 5) + (1 if hint == product["id"] else 0)
                  + len(supporting) * 2 - len(conflicts) * 5)
+        if is_mapped:
+            score += 100
         candidate = dict(product_id=product["id"], name=product["name"], mpn=product["mpn"], color=product["color"],
                          connection=product["connection"], pack_size=product["pack_size"],
                          evidence_id=product["evidence_id"], matching=list(supporting), conflicts=list(conflicts),
                          rank=score)
+        if is_mapped:
+            if named_models and expected["model"] not in named_models and "model" not in candidate["conflicts"]:
+                candidate["conflicts"].append("model")
+            mapped = candidate
         choices.append(candidate)
-        if conflicts:
+        if candidate["conflicts"]:
             if exact_part:
                 exact_conflicts.append(candidate)
             continue
@@ -82,6 +91,10 @@ def resolve(rules, observed, catalogue, confirmation=None) -> Identity:
     if exact_conflicts or (supplied["mpn"] and not any("mpn" in c["matching"] for c in choices)):
         details = ("identity_conflict", *(exact_conflicts[0]["conflicts"] if exact_conflicts else ("mpn",)))
         return Identity("conflict", None, details, suggestions)
+    if mapped:
+        if (mapped["conflicts"] or any(c["product_id"] != mapped_product for c, _ in verified)
+                or (confirmation and confirmation["product_key"] != mapped_product)):
+            return Identity("conflict", None, ("local_mapping_conflict",), suggestions)
     if len(verified) == 1:
         candidate, why = verified[0]
         return Identity("verified", candidate["product_id"], (why,), suggestions)
@@ -89,6 +102,8 @@ def resolve(rules, observed, catalogue, confirmation=None) -> Identity:
         candidate = next((c for c in choices if c["product_id"] == confirmation["product_key"]), None)
         if candidate and not candidate["conflicts"]:
             return Identity("confirmed", candidate["product_id"], ("analyst_confirmed_part",), suggestions)
+    if mapped:
+        return Identity("confirmed", mapped_product, ("approved_local_code",), suggestions)
     if choices:
         return Identity("review", None, ("identity_ambiguous" if len(choices) > 1 else "identity_incomplete",),
                         suggestions)

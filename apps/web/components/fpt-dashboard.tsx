@@ -1,9 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Activity as ActivityIcon, ChevronDown, CircleHelp, ExternalLink, Menu, ScanLine, Tag, TrendingUp, Workflow } from 'lucide-react'
+import { Activity as ActivityIcon, ChevronDown, CircleHelp, Menu, ScanLine, Sparkles, Tag, TrendingUp, Workflow } from 'lucide-react'
 import Link from 'next/link'
-import type { Capabilities, Identity, Run, Session } from '../lib/api'
+import type { Capabilities, Identity, IdentityProvider, Run, Session } from '../lib/api'
 import { ApiError, api, fileForm } from '../lib/api'
 import type { Benchmark, FptSource, Identities, ProductRecord, QuantityBand } from '../lib/fpt'
 import { roleLabels } from '../lib/format'
@@ -11,6 +11,9 @@ import { FptPrices } from './fpt-prices'
 import { IdentityDetail, IdentityTable, PublicSource } from './fpt-review'
 import { Notice, Sheet } from './shared'
 import { SystemStatus } from './review'
+import { WorkspaceNav } from './workspace-nav'
+import { ProductMaster } from './product-master'
+import { ProductBrand } from './product-brand'
 
 const nav = [
   { key: 'identity', label: 'Định danh sản phẩm', icon: ScanLine },
@@ -22,6 +25,7 @@ const terminal = ['completed', 'failed', 'manual_review', 'cancelled']
 
 export function FptDashboard() {
   const [page, setPage] = useState<Page>('identity')
+  const [masterOpen, setMasterOpen] = useState(false)
   const [session, setSession] = useState<Session | null>(null)
   const [cap, setCap] = useState<Capabilities | null>(null)
   const [identity, setIdentity] = useState<Identities | null>(null)
@@ -126,6 +130,7 @@ export function FptDashboard() {
 
   function navigate(key: Page) {
     setPage(key); setMenu(false); setFeedback(''); setError('')
+    if (key === 'identity') setMasterOpen(false)
     setFocused(null); setSource(null)
   }
   function chooseProduct(key: string) {
@@ -146,7 +151,7 @@ export function FptDashboard() {
       setIdentity(null); setBenchmark(null); setSource(null); setFocused(null); setRun(null); setRunId(null)
       setSession(next)
       setCap(await api.get<Capabilities>('/capabilities'))
-      setPage('identity')
+      setPage('identity'); setMasterOpen(false)
     })
   }
   function importFile(file: File, kind: 'internal'|'market') {
@@ -156,11 +161,11 @@ export function FptDashboard() {
       setFeedback(`Đã nhập ${result.inserted} quan sát · Dùng lại ${result.reused} nguồn đã có`)
     })
   }
-  async function investigate() {
+  async function investigate(provider: IdentityProvider) {
     if (!focused) return
     await perform(async () => {
       const result = await api.post<{run_id: string}>('/fpt/observations/' + focused.id + '/investigate',
-        {rerun: !!run && terminal.includes(run.status)}, session?.csrf_token)
+        {provider, rerun: !!run && terminal.includes(run.status) && (run.provider || 'deepseek') === provider}, session?.csrf_token)
       setRun(await api.get<Run>('/runs/' + result.run_id)); setRunId(result.run_id)
     })
   }
@@ -175,16 +180,14 @@ export function FptDashboard() {
   return <div className="app-shell fpt-shell">
     <a className="skip-link" href="#fpt-content">Đến nội dung</a>
     <aside className={'sidebar fpt-rail' + (menu ? ' sidebar-open' : '')}>
-      <button className="brand" onClick={() => navigate('identity')}>
-        <span className="brand-mark"><Workflow size={23} /></span><span><strong>FDX</strong><small>FPT Corporation</small></span>
-      </button>
+      <ProductBrand onHome={() => navigate('identity')} />
       <p className="nav-caption">PHÂN TÍCH MUA SẮM</p>
       <nav aria-label="Điều hướng FPT">{nav.map(({key, label, icon: Icon}) =>
         <button key={key} className={page === key ? 'active' : ''} aria-current={page === key ? 'page' : undefined} onClick={() => navigate(key)}>
           <Icon size={19} strokeWidth={1.75} /><span>{label}</span>{page === key && <i />}</button>)}</nav>
       <footer className="rail-foot">
+        <Link className="rail-page-link" href="/procurement#cai-tien"><Sparkles size={18} />Cải tiến</Link>
         <button className={page === 'system' ? 'active' : ''} onClick={() => navigate('system')}><ActivityIcon size={18} />Trạng thái hệ thống</button>
-        <Link className="fpt-secondary-link" href="/procurement"><ExternalLink size={16} />Hồ sơ mua sắm bổ trợ</Link>
         <div className="rail-state"><span className={cap?.db_ready ? 'healthy' : ''} /><div><strong>{cap?.db_ready ? 'Kho dữ liệu sẵn sàng' : 'Đang kiểm tra kho dữ liệu'}</strong>
           <small>{cap?.dsh_state === 'verified' ? 'DSH đã kiểm chứng' : cap?.dsh_state === 'configured' ? 'DSH đã cấu hình' : 'Định danh theo căn cứ'}</small></div></div>
       </footer>
@@ -201,12 +204,19 @@ export function FptDashboard() {
               <option value="analyst">Chuyên viên phân tích · Quang Minh</option><option value="buyer">Người mua · Minh Anh</option>
               <option value="reviewer">Người duyệt · Lan Phương</option></select></label>}
         </div></header>
+      <WorkspaceNav active="analysis" />
       <main className="content" id="fpt-content">
         {!modal && notices}
+        {session && page === 'identity' && <div className="segmented master-tabs" aria-label="Chế độ định danh">
+          <button aria-pressed={!masterOpen} onClick={() => setMasterOpen(false)}>Quan sát đơn mua</button>
+          <button aria-pressed={masterOpen} onClick={() => setMasterOpen(true)}>Danh mục sản phẩm chuẩn</button>
+        </div>}
         {!session ? <Notice title={error ? 'Chưa mở được phiên FPT' : 'Đang mở phiên FPT'}>
           {error && <button className="button primary" onClick={start}>Thử lại</button>}</Notice> :
-          page === 'identity' ? <IdentityTable data={identity} query={query} status={status} kind={kind} onQuery={setQuery} onStatus={setStatus}
-            onKind={setKind} onRecord={openRecord} onFile={importFile} buyer={analyst} busy={busy} /> :
+          page === 'identity' ? masterOpen ? <ProductMaster key={session.handle} analyst={analyst} csrf={session.csrf_token}
+            changed={changed} onChanged={() => setChanged(n => n + 1)} onOrder={openRecord} onSource={openSource} /> :
+            <IdentityTable data={identity} query={query} status={status} kind={kind} onQuery={setQuery} onStatus={setStatus}
+              onKind={setKind} onRecord={openRecord} onFile={importFile} buyer={analyst} busy={busy} /> :
           page === 'system' ? <SystemStatus cap={cap} /> :
           <FptPrices data={benchmark?.period === period && benchmark.product_id === product && benchmark.quantity_band === quantityBand ? benchmark : null}
             product={product} period={period} quantityBand={quantityBand} onQuantityBand={chooseQuantityBand}
@@ -216,7 +226,7 @@ export function FptDashboard() {
       {source ? <Sheet title="Bằng chứng nguồn" onClose={() => setSource(null)}>{notices}<PublicSource source={source} /></Sheet> :
         focused && <Sheet title={focused.payload.name} onClose={() => { setFocused(null); setError('') }}>
           {notices}<IdentityDetail key={focused.id} record={focused} run={run} busy={busy} analyst={analyst}
-            configured={cap?.dsh_state === 'configured' || cap?.dsh_state === 'verified'}
+            providers={cap?.identity_providers || []}
             onSource={openSource} onInvestigate={investigate} onCancel={id => perform(async () => {
               await api.post('/runs/' + id + '/cancel', {}, session?.csrf_token)
               setRun(await api.get<Run>('/runs/' + id))
@@ -225,7 +235,12 @@ export function FptDashboard() {
               const updated = await api.post<ProductRecord>('/fpt/observations/' + focused.id + '/confirm',
                 {product_id: key, part_number: part, reason, version: focused.review_version}, session?.csrf_token)
               setFocused(updated); setChanged(n => n+1)
-            }, 'Đã ghi nhận xác nhận định danh.')} /></Sheet>}
+            }, 'Đã ghi nhận xác nhận định danh.')}
+            onMapping={(key, reason) => perform(async () => {
+              const updated = await api.post<ProductRecord>('/fpt/observations/' + focused.id + '/mapping',
+                { product_id: key, reason, version: focused.review_version }, session?.csrf_token)
+              setFocused(updated); setChanged(n => n+1)
+            }, 'Đã lưu liên kết mã hàng nội bộ.')} /></Sheet>}
     </div>
   </div>
 }

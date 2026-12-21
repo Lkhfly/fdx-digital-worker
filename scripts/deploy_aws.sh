@@ -1,21 +1,24 @@
 #!/usr/bin/env bash
-# Deploy FDX to an existing, dedicated Ubuntu 24.04 ARM64 EC2 instance.
+# Deploy FDX to an existing, dedicated Ubuntu ARM64 or Amazon Linux x86 EC2 instance.
 set -euo pipefail
 umask 077
 
-require_ubuntu() {
-    if [[ $(uname -m) != aarch64 || $(id -un) != ubuntu ]] || ! grep -qx 'VERSION_ID="24.04"' /etc/os-release; then
-        echo 'Use a dedicated Ubuntu 24.04 ARM64 VM and connect as ubuntu.' >&2
-        exit 1
-    fi
+require_vm() {
+    case "$(uname -m):$(id -un)" in
+        aarch64:ubuntu)
+            grep -qx 'ID=ubuntu' /etc/os-release && grep -qx 'VERSION_ID="24.04"' /etc/os-release || return 1
+            ;;
+        x86_64:ec2-user)
+            grep -qx 'ID="amzn"' /etc/os-release && grep -qx 'VERSION_ID="2023"' /etc/os-release || return 1
+            ;;
+        *) return 1 ;;
+    esac
     sudo -n true
 }
 
-prepare_vm() {
-    require_ubuntu
-    echo 'Installing system packages, Docker, and ngrok on EC2.'
+install_ubuntu() {
     sudo apt-get update
-    sudo apt-get install -y ca-certificates curl make openssl pipx python3.12 python3.12-venv rsync xz-utils
+    sudo apt-get install -y ca-certificates curl make python3.12 python3.12-venv rsync xz-utils
     sudo install -m 0755 -d /etc/apt/keyrings
     sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
     sudo curl -fsSL https://ngrok-agent.s3.amazonaws.com/ngrok.asc -o /etc/apt/keyrings/ngrok.asc
@@ -32,8 +35,39 @@ EOF
         | sudo tee /etc/apt/sources.list.d/ngrok.list >/dev/null
     sudo apt-get update
     sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin ngrok
+}
+
+install_amazon_linux() {
+    sudo dnf install -y ca-certificates make python3.12 python3.12-pip rsync tar gzip xz docker
+    if ! command -v ngrok >/dev/null; then
+        (
+            fdx_download_dir=$(mktemp -d)
+            trap 'rm -rf -- "$fdx_download_dir"' EXIT
+            cd "$fdx_download_dir"
+            curl -fsSL https://bin.ngrok.com/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz -o ngrok.tgz
+            tar -xzf ngrok.tgz ngrok
+            sudo install -m 755 ngrok /usr/local/bin/ngrok
+        )
+    fi
+}
+
+check_vm() {
+    if ! require_vm; then
+        echo 'Use Ubuntu 24.04 ARM64 as ubuntu or Amazon Linux 2023 x86_64 as ec2-user, with sudo access.' >&2
+        exit 1
+    fi
+}
+
+prepare_vm() {
+    check_vm
+    echo 'Installing system packages, Docker, and ngrok on EC2.'
+    if [[ $(id -un) == ec2-user ]]; then
+        install_amazon_linux
+    else
+        install_ubuntu
+    fi
     sudo systemctl enable --now docker
-    sudo usermod -aG docker ubuntu
+    sudo usermod -aG docker "$(id -un)"
 
     # Add build headroom on a small VM with no existing swap.
     if [[ -z $(swapon --noheadings --show=NAME) && ! -e /swapfile-fdx ]]; then
@@ -46,20 +80,31 @@ EOF
 }
 
 install_project_tools() {
-    export PATH="$HOME/.local/bin:$HOME/.local/opt/node/bin:$PATH"
     if ! command -v uv >/dev/null; then
-        pipx install uv
+        mkdir -p "$HOME/.local/bin"
+        python3.12 -m venv "$HOME/.local/opt/fdx-uv"
+        "$HOME/.local/opt/fdx-uv/bin/python" -m pip install uv
+        ln -sf "$HOME/.local/opt/fdx-uv/bin/uv" "$HOME/.local/bin/uv"
     fi
     if [[ $(node --version 2>/dev/null || true) != v24.18.0 ]]; then
         (
+            case $(uname -m) in
+                x86_64)
+                    fdx_node_archive=node-v24.18.0-linux-x64.tar.xz
+                    fdx_node_digest=55aa7153f9d88f28d765fcdad5ae6945b5c0f98a36881703817e4c450fa76742
+                    ;;
+                aarch64)
+                    fdx_node_archive=node-v24.18.0-linux-arm64.tar.xz
+                    fdx_node_digest=58c9520501f6ae2b52d5b210444e24b9d0c029a58c5011b797bc1fe7105886f6
+                    ;;
+            esac
             fdx_download_dir=$(mktemp -d)
             trap 'rm -rf -- "$fdx_download_dir"' EXIT
             cd "$fdx_download_dir"
-            curl -fsSLO https://nodejs.org/dist/v24.18.0/node-v24.18.0-linux-arm64.tar.xz
-            printf '%s\n' '58c9520501f6ae2b52d5b210444e24b9d0c029a58c5011b797bc1fe7105886f6  node-v24.18.0-linux-arm64.tar.xz' \
-                | sha256sum -c -
+            curl -fsSLO "https://nodejs.org/dist/v24.18.0/$fdx_node_archive"
+            printf '%s  %s\n' "$fdx_node_digest" "$fdx_node_archive" | sha256sum -c -
             mkdir -p "$HOME/.local/opt/node"
-            tar -xJf node-v24.18.0-linux-arm64.tar.xz -C "$HOME/.local/opt/node" --strip-components=1
+            tar -xJf "$fdx_node_archive" -C "$HOME/.local/opt/node" --strip-components=1
         )
     fi
     if [[ $(pnpm --version 2>/dev/null || true) != 11.16.0 ]]; then
@@ -137,8 +182,10 @@ EOF
 }
 
 start_services() {
-    local fdx_link=$1
-    sudo tee /etc/systemd/system/fdx.service >/dev/null <<'EOF'
+    local fdx_link=$1 fdx_user fdx_ngrok
+    fdx_user=$(id -un)
+    fdx_ngrok=$(command -v ngrok)
+    sudo tee /etc/systemd/system/fdx.service >/dev/null <<EOF
 [Unit]
 Description=FDX demo
 After=network-online.target docker.service
@@ -146,10 +193,10 @@ Wants=network-online.target
 Requires=docker.service
 
 [Service]
-User=ubuntu
-WorkingDirectory=/home/ubuntu/fdx-digital-worker
-Environment=PATH=/home/ubuntu/.local/bin:/home/ubuntu/.local/opt/node/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=/home/ubuntu/fdx-digital-worker/.venv/bin/python /home/ubuntu/fdx-digital-worker/scripts/dev.py --production
+User=$fdx_user
+WorkingDirectory=$HOME/fdx-digital-worker
+Environment=PATH=$HOME/.local/bin:$HOME/.local/opt/node/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=$HOME/fdx-digital-worker/.venv/bin/python $HOME/fdx-digital-worker/scripts/dev.py --production
 Restart=on-failure
 RestartSec=5
 
@@ -163,8 +210,8 @@ After=network-online.target fdx.service
 Wants=network-online.target fdx.service
 
 [Service]
-User=ubuntu
-ExecStart=/usr/bin/ngrok http 127.0.0.1:3210 --url $fdx_link --config /home/ubuntu/.config/ngrok/ngrok.yml --traffic-policy-file /home/ubuntu/.config/fdx-demo/ngrok-policy.yml --inspect=false --log stdout
+User=$fdx_user
+ExecStart=$fdx_ngrok http 127.0.0.1:3210 --url $fdx_link --config $HOME/.config/ngrok/ngrok.yml --traffic-policy-file $HOME/.config/fdx-demo/ngrok-policy.yml --inspect=false --log stdout
 Restart=on-failure
 RestartSec=5
 
@@ -173,7 +220,7 @@ WantedBy=multi-user.target
 EOF
     sudo systemctl daemon-reload
     sudo systemctl restart fdx.service
-    curl -fsS --retry 16 --retry-delay 1 --retry-connrefused http://127.0.0.1:3210/health >/dev/null
+    curl -fs --retry 16 --retry-delay 1 --retry-connrefused http://127.0.0.1:3210/api/capabilities >/dev/null
     sudo systemctl restart fdx-ngrok.service
 
     # Expect the tunnel to prompt for authentication before sharing the URL.
@@ -196,13 +243,21 @@ EOF
 }
 
 configure_vm() {
-    require_ubuntu
+    check_vm
     cd "$HOME/fdx-digital-worker"
+    export PATH="$HOME/.local/bin:$HOME/.local/opt/node/bin:/usr/local/bin:$PATH"
     docker info --format '{{.Architecture}}'
+    docker buildx version
     configure_credentials
     install_project_tools
     echo 'Building FDX and its isolated DeepSeek runner.'
     make -j1 setup fixtures seed build dsh-build
+    finish_vm
+}
+
+finish_vm() {
+    check_vm
+    cd "$HOME/fdx-digital-worker"
     local fdx_link
     fdx_link=$(PYTHONPATH="$PWD/apps/api:$PWD" .venv/bin/python - <<'PY'
 from fdx.settings import Settings
@@ -224,13 +279,16 @@ PY
 }
 
 upload_and_deploy() (
-    if [[ $# != 2 || ! $1 =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ || ! -f $2 ]]; then
-        echo 'Usage: bash scripts/deploy_aws.sh EC2_PUBLIC_IP /path/to/key.pem' >&2
+    if [[ $# != 2 || ! $1 =~ ^((ubuntu|ec2-user)@)?[A-Za-z0-9][A-Za-z0-9.-]*$ || ! -f $2 ]]; then
+        echo 'Usage: bash scripts/deploy_aws.sh [USER@]EC2_HOST /path/to/key.pem' >&2
         exit 2
     fi
     local fdx_repo_dir fdx_host fdx_ssh_wrapper
     fdx_repo_dir=$(cd "$(dirname "$0")/.." && pwd)
-    fdx_host="ubuntu@$1"
+    fdx_host=$1
+    if [[ $fdx_host != *@* ]]; then
+        fdx_host="ubuntu@$fdx_host"
+    fi
     export FDX_EC2_SSH_KEY=$2
     fdx_ssh_wrapper=$(mktemp /tmp/fdx-ssh.XXXXXX)
     trap 'rm -f -- "$fdx_ssh_wrapper"' EXIT
@@ -250,6 +308,7 @@ EOF
 case ${1:-} in
     --prepare-vm) prepare_vm ;;
     --configure-vm) configure_vm ;;
-    --help|-h) echo 'Usage: bash scripts/deploy_aws.sh EC2_PUBLIC_IP /path/to/key.pem' ;;
+    --finish-vm) finish_vm ;;
+    --help|-h) echo 'Usage: bash scripts/deploy_aws.sh [USER@]EC2_HOST /path/to/key.pem' ;;
     *) upload_and_deploy "$@" ;;
 esac

@@ -2,6 +2,8 @@
 
 This runbook uses one Ubuntu ARM64 cloud server and one password-protected ngrok URL. Your Mac is used to send the first copy of `fdx-digital-worker` and to administer the server. AWS runs the app, worker, SQLite database, Docker and tunnel after you disconnect. The Proterial files travel inside `fdx-digital-worker/vendor/proterial`.
 
+To use Qwen4-35B-A3B alongside DeepSeek for product identity on an existing server, follow the [Qwen setup guide](qwen-demo.md).
+
 ## Quick path
 
 Create the server in Step 1. Gather its public IP, the `.pem` SSH key, your [ngrok Dev Domain and Authtoken](https://dashboard.ngrok.com/), and the DeepSeek key you already used locally. Then run this on your Mac:
@@ -13,6 +15,8 @@ bash scripts/deploy_aws.sh PASTE_PUBLIC_IP "$HOME/Downloads/fdx-demo.pem"
 ```
 
 The command installs and uploads the app, guides you through the credentials and demo password, builds FDX and DeepSeek Harness, and starts both services on the VM. It offers an optional paid DeepSeek check and confirms that the public link requires authentication. Use the printed HTTPS URL and username `demo` with the password you chose. The manual procedure below is available for inspecting or troubleshooting individual steps.
+
+If you already created an **Amazon Linux 2023 x86-64** instance and sign in as `ec2-user`, keep the instance. Use `bash scripts/deploy_aws.sh ec2-user@YOUR_EC2_HOST "$HOME/Downloads/YOUR_KEY.pem"` from your Mac. The installer selects the Amazon Linux packages and the x86 Node binary automatically. It adds 2 GiB of disk-backed swap if the VM has no swap. Check any CPU, disk and IP costs using the instance type you actually launched. The manual commands below target Ubuntu. [Docker on Amazon Linux](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-docker.html), [x86 DeepSeek runtime release](https://pypi.org/project/deepseek-harness-runtime-bin/0.3.0rc2/)
 
 ## 1. Create the EC2 instance in your browser
 
@@ -281,6 +285,8 @@ Both units should show `active (running)`. The readiness response should show th
 | ngrok shows a gateway error | On EC2, check whether the local FDX web service responds on port 3210. |
 | Website opens but creating a demo session fails | Use the exact HTTPS host from the link in `.env`, then restart `fdx.service`. |
 | AI button is disabled | Check **Trạng thái hệ thống** for missing settings and confirm the service was restarted after editing `.env`. |
+
+If the app and Docker builds finished and the installer stopped on an invalid DeepSeek key, edit `DEEPSEEK_API_KEY` in `~/fdx-digital-worker/.env` on EC2. Then run `bash ~/fdx-digital-worker/scripts/deploy_aws.sh --finish-vm` to retry the test and start the website using the existing builds. Keep the API key in the `.env` file.
 
 These commands show recent startup and tunnel errors on EC2.
 

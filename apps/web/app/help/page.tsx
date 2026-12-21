@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import { ArrowLeft, CircleHelp, ExternalLink } from 'lucide-react'
 import Link from 'next/link'
+import { WORKER_NAME } from '../../components/product-brand'
 
-export const metadata: Metadata = { title: 'Trợ giúp | FDX Digital Worker' }
+export const metadata: Metadata = { title: 'Trợ giúp | ' + WORKER_NAME }
 
 const sections = [
   ['du-lieu', 'Dữ liệu và cách đọc đơn mua'],
@@ -20,7 +21,7 @@ export default function HelpPage() {
     <header className="guide-top"><Link className="button secondary" href="/"><ArrowLeft size={17} />Về bản demo FPT</Link></header>
     <main id="huong-dan" className="guide-main">
       <div className="guide-hero"><span className="guide-mark"><CircleHelp size={25} /></span>
-        <h1>Hướng dẫn trình diễn FDX</h1>
+        <h1>Hướng dẫn trình diễn</h1>
         <p>Bắt đầu với Quang Minh, vai trò <strong>Chuyên viên phân tích</strong>. Đi từ một chứng từ mua đến câu hỏi thương lượng mà bạn có thể giải thích bằng số liệu.</p>
       </div>
       <div className="guide-layout">
@@ -41,6 +42,7 @@ export default function HelpPage() {
 
           <section id="dinh-danh" className="panel guide-section">
             <h2>Định danh sản phẩm</h2>
+            <p>Trong <strong>Danh mục sản phẩm chuẩn</strong>, chọn một mã để xem tên trên các đơn mua và mã hàng nội bộ đã duyệt. Với vai trò Quang Minh, chọn <strong>Dùng mẫu danh mục</strong>, rà soát mã Hub USB-C rồi duyệt thêm. Nhập <strong>Mẫu đơn mua liên kết</strong> ở màn hình Quan sát đơn mua. Mở <code>PO-MASTER-01</code> để lưu mã <code>USB-HUB-07</code>, sau đó xem <code>PO-MASTER-02</code> dùng lại liên kết của cùng đơn vị.</p>
             <ol>
               <li>Chọn <strong>Định danh sản phẩm</strong>. Tìm <code>I-ALIAS</code> theo mã dòng, hoặc tìm tên <code>M185</code>. Dùng bộ lọc nguồn và trạng thái để thu hẹp danh sách.</li>
               <li>Mở dòng và chọn <strong>Chứng từ gốc</strong>. So sánh tên ghi nhận với các ứng viên. Dòng có mã hãng hoặc cấu hình đầy đủ có thể được xác minh theo quy tắc. Tên tương tự sẽ xuất hiện để chuyên viên rà soát.</li>
@@ -85,14 +87,14 @@ export default function HelpPage() {
             <p>Các bước xem chứng từ, tìm ứng viên theo quy tắc, xác nhận và so sánh giá dùng dữ liệu cục bộ. Muốn trình diễn một lượt suy luận DeepSeek thật, người tổ chức cần cấu hình nhà cung cấp, khóa truy cập và ngân sách trên máy chạy FDX.</p>
             <ol>
               <li>Mở <strong>Trạng thái hệ thống</strong> để xem kho dữ liệu và trạng thái DeepSeek Harness. Mở <strong>Điều kiện kết nối chưa có</strong> nếu mục này xuất hiện.</li>
-              <li>Với vai trò Quang Minh, mở dòng mẫu <code>I-ALIAS</code>, rồi chọn <strong>Đề xuất bằng AI</strong>. Mở các sự kiện để xem hai lần đọc bằng chứng từ quan sát và danh mục. Có thể hủy khi lượt vẫn chạy.</li>
+              <li>Với vai trò Quang Minh, mở dòng mẫu <code>I-ALIAS</code>. Trong <strong>Mô hình AI</strong>, chọn DeepSeek hoặc Qwen nếu đã cấu hình, rồi chọn <strong>Đề xuất bằng AI</strong>. Mở các sự kiện để xem hai lần đọc bằng chứng từ quan sát và danh mục. Có thể hủy khi lượt vẫn chạy.</li>
               <li>Đọc đề xuất cùng với căn cứ. Chuyên viên đối chiếu chứng từ và xác nhận ở biểu mẫu riêng. Nếu lượt gọi lỗi, tiếp tục với ứng viên theo quy tắc và chứng từ đã có.</li>
             </ol>
           </section>
 
           <section id="ho-so-mua-sam" className="panel guide-section">
             <h2>Hồ sơ mua sắm bổ trợ</h2>
-            <p>Đây là luồng trình diễn bổ sung với bộ báo giá và hợp đồng mẫu riêng. <Link className="guide-inline-link" href="/procurement">Mở hồ sơ mua sắm <ExternalLink size={13} /></Link></p>
+            <p>Hai trang có thanh điều hướng chung. Chọn <strong>Kiểm tra báo giá</strong> để mở bộ báo giá và hợp đồng mẫu. Chọn <strong>Phân tích mua sắm</strong> để trở về trang FPT. Vai trò mô phỏng được giữ khi chuyển trang. <Link className="guide-inline-link" href="/procurement">Mở hồ sơ mua sắm <ExternalLink size={13} /></Link></p>
             <details className="guide-details"><summary>Nhập và đối chiếu báo giá</summary>
               <p>Đổi sang Minh Anh. Chọn <strong>Công việc → Dùng tệp mẫu</strong>. Xem bản xem trước, số dòng và ánh xạ cột. Chọn <strong>Chạy đối chiếu</strong> và mở kết quả sau khi lượt hoàn tất. Bảng chia dòng theo vượt giá trần, cao hơn lịch sử, cần xác minh hoặc trong tham chiếu. Dùng bộ lọc và tiêu đề cột để sắp xếp.</p>
               <p>Mở một dòng để đọc giá, phép tính, nguồn hợp đồng hoặc lịch sử, và các tham chiếu bị loại. Bấm mã dẫn chứng để xem ô gốc. Dùng <strong>In</strong> hoặc tải Excel trên trang kết quả để chia sẻ báo cáo.</p>
@@ -103,11 +105,12 @@ export default function HelpPage() {
             </details>
             <details className="guide-details"><summary>So sánh nhà cung cấp và phân tích tập đoàn</summary>
               <p>Trong hồ sơ mẫu, mở <strong>So sánh nhà cung cấp → Dùng mẫu A, B, C</strong>. Xem thứ hạng, báo giá bị loại và lý do. B dẫn đầu ở ví dụ gốc. Thử <strong>Mẫu B đồng hạng</strong> để xem cách bảng xử lý khi có hai mức tổng bằng nhau và cách xem bản đã thay thế.</p>
-              <p>Đổi sang Quang Minh rồi mở <strong>Phân tích tập đoàn</strong>. Tab <strong>Giá theo vùng</strong> dùng các đơn mua cùng điều kiện của bộ mẫu bổ trợ. Tab <strong>Đề nghị liên quan</strong> chỉ ra yêu cầu có thể gộp để chuyên viên xem lại thời điểm, nhà cung cấp và địa điểm giao.</p>
+              <p>Đổi sang Quang Minh rồi mở <strong>Phân tích tập đoàn → Giá theo vùng</strong>. Chọn Laptop A để xem mẫu 50 chiếc/đơn của hồ sơ mua sắm. Chọn một sản phẩm trong danh mục FPT, như bàn phím K120, để đổi kỳ mua, dải số lượng và mở chứng từ của từng đơn vị. Tab <strong>Đề nghị liên quan</strong> chỉ ra yêu cầu có thể gộp để chuyên viên xem lại thời điểm, nhà cung cấp và địa điểm giao.</p>
             </details>
-            <details className="guide-details"><summary>Cải tiến, kiểm định và phê duyệt</summary>
-              <p>Với vai trò người mua hoặc người duyệt, vào <strong>Cải tiến</strong> để xem phản hồi mẫu. Chọn <strong>Mở bản nháp</strong>, xem phần thay đổi và chạy <strong>Kiểm tra ngoại tuyến</strong>. Kết quả ngoại tuyến cho biết số ca mẫu có đủ căn cứ.</p>
-              <p>Đề xuất và kiểm định trực tiếp cần DeepSeek cùng ngân sách riêng. Khi bản nháp đạt kiểm định trực tiếp, Lan Phương có thể ghi căn cứ và phê duyệt phát hành. Vai trò này cũng có thể từ chối bản nháp hoặc khôi phục phiên bản khi đã phát hành.</p>
+            <details className="guide-details"><summary>Cải tiến · Rà lại kết quả FDX</summary>
+              <p>Chọn <strong>Công việc → Dùng mẫu tìm bằng chứng → Chạy đối chiếu</strong>, rồi mở <strong>Cải tiến → Báo giá → L4</strong>. So sánh dữ liệu đầu vào, kết quả FDX và phụ lục. Đánh giá theo quy tắc đề xuất hiển thị bảo hành 12 tháng đã có trong phụ lục. L5 cần hỏi vì chưa có nguồn, L6 loại đơn trước khác bảo hành, và L1 cho thấy cảnh báo giá trần có căn cứ.</p>
+              <p>Dùng <strong>Mở dòng báo giá</strong> để ghi nhận quyết định. Phản hồi đó xuất hiện cùng dòng được đánh giá. Quang Minh có thể mở tab <strong>Định danh sản phẩm</strong> để xem cả trường hợp ghép tên quá rộng hoặc còn thiếu mã hãng.</p>
+              <p><strong>Đánh giá bằng AI</strong> gửi dữ kiện được phép, kết quả đã có, nguồn và mã phản hồi cho DeepSeek. Mở <strong>Xem dữ liệu gửi cho AI</strong> để xem đầu vào. AI trả nhận xét, đề xuất và mã dẫn chứng để người dùng đối chiếu.</p>
             </details>
           </section>
         </div>

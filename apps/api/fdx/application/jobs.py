@@ -39,7 +39,6 @@ def cancel(store, actor, run_id):
             cx.execute(update(s.runs).where(s.runs.c.id == run_id).values(status="cancelled"))
             cx.execute(update(s.jobs).where(s.jobs.c.run_id == run_id).values(status="cancelled", lease=None, claim=None))
             cx.execute(update(s.capabilities).where(s.capabilities.c.run_id == run_id).values(revoked=True))
-            _inconclusive_replay(cx, run)
             emit(cx, run, "cancelled")
     return {"run_id": run_id}
 
@@ -59,7 +58,6 @@ def claim(store):
             # A paid attempt requires a fresh explicit retry. A rules job can be recovered safely.
             cx.execute(update(s.jobs).where(s.jobs.c.id == job["id"]).values(status="failed", lease=None, claim=None))
             cx.execute(update(s.runs).where(s.runs.c.id == run["id"]).values(status="failed", error="interrupted"))
-            _inconclusive_replay(cx, run)
             emit(cx, run, "failed", code="interrupted")
             return None
         token = uid()
@@ -71,17 +69,11 @@ def claim(store):
         return dict(run, **stamp), job["id"], token
 
 
-def _inconclusive_replay(cx, run):
-    if run["mode"] == "skill_replay" and (identifier := run["data"].get("replay_id")):
-        cx.execute(update(s.replay_results).where(
-            s.replay_results.c.id == identifier, s.replay_results.c.workspace == run["workspace"]
-        ).values(status="inconclusive"))
-
-
 class Worker:
-    def __init__(self, store, rules, investigate=None, replay=None, identity=None):
-        self.store, self.rules, self.investigate, self.replay = store, rules, investigate, replay
+    def __init__(self, store, rules, investigate=None, *, identity=None, assess=None):
+        self.store, self.rules, self.investigate = store, rules, investigate
         self.identity = identity
+        self.assess = assess
 
     async def _work(self, run):
         from fdx.application import audit
@@ -92,8 +84,8 @@ class Worker:
             return await self.identity(run)
         if run["mode"] == "dsh" and self.investigate:
             return await self.investigate(run)
-        if run["mode"] in {"skill_proposal", "skill_replay"} and self.replay:
-            return await self.replay(run)
+        if run["mode"] == "assessment_dsh" and self.assess:
+            return await self.assess(run)
         raise HarnessUnavailable("runtime_unavailable")
 
     async def step(self):
@@ -138,8 +130,6 @@ class Worker:
                 return
             if save:
                 save(cx)
-            elif error:
-                _inconclusive_replay(cx, run)
             cx.execute(update(s.jobs).where(s.jobs.c.id == job_id).values(status=status, lease=None, claim=None))
             cx.execute(update(s.runs).where(s.runs.c.id == run["id"]).values(
                 status=status, error=error, elapsed_ms=elapsed))

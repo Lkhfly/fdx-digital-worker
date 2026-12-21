@@ -11,7 +11,8 @@ type Props = {
   data: Benchmark | null; product: string; period: string; products: Product[]
   quantityBand: QuantityBand; onQuantityBand: (band: QuantityBand) => void
   onSource: (id: string) => void; onProduct: (id: string) => void; onPeriod: (key: string) => void
-  market: boolean; onFile: (file: File, kind: 'internal'|'market') => void; analyst: boolean; busy: boolean
+  market: boolean; onFile?: (file: File, kind: 'internal'|'market') => void; analyst: boolean; busy: boolean
+  embedded?: boolean
 }
 
 const shipment: Record<string, string> = {
@@ -21,15 +22,18 @@ const shipment: Record<string, string> = {
   standard_region: 'Giao tiêu chuẩn trong vùng',
 }
 
-function Filters({ product, period, products, data, onProduct, onPeriod, quantityBand, onQuantityBand }: Pick<Props,
-  'product'|'period'|'products'|'data'|'onProduct'|'onPeriod'|'quantityBand'|'onQuantityBand'>) {
+export function PriceFilters({ product, period, products, data, onProduct, onPeriod, quantityBand, onQuantityBand, fixedTerms }: Pick<Props,
+  'product'|'period'|'data'|'onProduct'|'onPeriod'|'quantityBand'|'onQuantityBand'> & {
+    products: Pick<Product, 'id'|'name'|'mpn'>[]; fixedTerms?: boolean
+  }) {
   return <div className="actions">
     <label className="fpt-filter"><span>Sản phẩm</span><select aria-label="Sản phẩm đối chiếu" value={product} onChange={e => onProduct(e.target.value)}>
       {products.map(p => <option key={p.id} value={p.id}>{p.name} · {p.mpn}</option>)}</select></label>
+    {!fixedTerms && <>
     <label className="fpt-filter"><span>Kỳ mua</span><select aria-label="Kỳ mua" value={period} onChange={e => onPeriod(e.target.value)}>
       {(data?.periods || ['2026-Q3', '2026-Q4']).map(p => <option value={p} key={p}>{quarterName(p)}</option>)}</select></label>
     <label className="fpt-filter"><span>Số lượng mỗi đơn</span><select value={quantityBand} onChange={e => onQuantityBand(e.target.value as QuantityBand)}>
-      {Object.entries(quantityLabels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}</select></label>
+      {Object.entries(quantityLabels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}</select></label></>}
   </div>
 }
 
@@ -56,13 +60,13 @@ export function FptPrices(props: Props) {
   const periodsShown = (data?.periods || []).filter(p => p !== period).slice(-1).concat(period)
   const selected = props.products.find(p => p.id === props.product)
   return <div className="stack">
-    <div className="page-head"><div><span className="eyebrow">Phân tích chi phí FPT</span>
+    {!props.embedded && <div className="page-head"><div><span className="eyebrow">Phân tích chi phí FPT</span>
       <h1>{market ? 'Giá thị trường' : 'Giá mua nội bộ'}</h1>
       <p>{market ? 'Giá công khai có nguồn, mã sản phẩm và điều kiện công bố.' : 'So sánh giá mua lịch sử của cùng sản phẩm theo đơn vị, vùng và kỳ.'}</p></div>
-      <Filters {...props} />
-    </div>
+      <PriceFilters {...props} />
+    </div>}
     <div className="fpt-basis"><span><FileCheck2 size={15} />{selected?.mpn || '—'} · VND / chiếc · Giá đã gồm VAT</span>
-      <span>{quarterName(period)} · {quantityLabels[props.quantityBand]} · Bảo hành {selected?.warranty_months || '—'} tháng</span></div>
+      <span>{quarterName(period)} · {quantityLabels[props.quantityBand]} · Bảo hành {selected?.warranty_months ?? '—'} tháng</span></div>
     {!data ? <Notice title="Đang đọc số liệu được phép" /> : market ? <>
       <div className="kpi-grid fpt-kpis">
         <article className="metric opportunity"><div><ChartColumn size={19} /><h2>Trung vị mua nội bộ</h2></div><strong>{currency(data.internal_median_vnd)}</strong>
@@ -76,7 +80,7 @@ export function FptPrices(props: Props) {
         <p>Giá mua mô phỏng cao hơn nguồn công khai {currency(data.market_gap_vnd)} mỗi chiếc. Xác nhận giá hiện hành và điều kiện giao nhận, thanh toán trước khi yêu cầu báo giá.</p></div></div>}
       <section className="panel"><div className="section-head"><div><h2>Nguồn được dùng để tham khảo</h2>
         <p>Giá niêm yết của mặt hàng. Phí giao, phí thanh toán và giá theo số lượng cần được xác nhận.</p></div>
-        <Imports kind="market" onFile={props.onFile} analyst={props.analyst} busy={props.busy} /></div>
+        {props.onFile && <Imports kind="market" onFile={props.onFile} analyst={props.analyst} busy={props.busy} />}</div>
         {data.market.length ? <PriceList rows={data.market} onSource={onSource} /> : <Notice title="Chưa có giá công khai đủ căn cứ trong kỳ">
           Tìm nguồn ghi rõ mức giá cho quy mô {quantityLabels[props.quantityBand]} và điều kiện bảo hành tương ứng.
         </Notice>}
